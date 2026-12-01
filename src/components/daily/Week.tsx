@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { STREAK_REPAIR_DAYS, countsForStreak } from '@/shared';
-import { localDailyQuestion } from '@/lib/dailyContent';
-import { localDateKey, toKnowledgeQuestion } from '@/lib/knowledge';
+import { useDailyQuestions } from '@/lib/dailyContent';
+import { localDateKey } from '@/lib/knowledge';
 import { useProgress } from '@/lib/progress';
 import { Block, Body, Chip, Display, Kicker, PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
@@ -60,12 +60,13 @@ export function LibraryList() {
   const { history, today } = useProgress();
   const base = todayDate(today);
   const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const days = Array.from({ length: LIBRARY_DAYS }, (_, index) => {
+  const keys = Array.from({ length: LIBRARY_DAYS }, (_, index) => localDateKey(shiftDate(base, -(index + 1))));
+  const questions = useDailyQuestions(keys);
+  const days = keys.map((key, index) => {
     const date = shiftDate(base, -(index + 1));
-    const key = localDateKey(date);
     const stored = history.plays[key];
-    const item = toKnowledgeQuestion(localDailyQuestion(key, stored?.questionId));
-    const record = stored?.questionId === item.id ? stored : undefined;
+    const item = questions[key];
+    const record = item && stored?.questionId === item.id ? stored : undefined;
     const tooLate = !record && !countsForStreak({ dailyDate: key, playedOn: today });
     return { date, key, item, record, onTime: !record || record.playedOn <= key, tooLate };
   });
@@ -80,10 +81,10 @@ export function LibraryList() {
         {days.map(({ date, key, item, record, onTime, tooLate }) => (
           <PressBlock key={key} offset={5} down={false} radius={17} color={tooLate ? colors.panel : colors.white} onPress={() => router.push(`/day/${key}`)} accessibilityRole="link" style={styles.card}>
             <View style={styles.cardMeta}>
-              <Chip label={item.category} color={colors.sky} />
+              <Chip label={item?.category ?? '···'} color={colors.sky} />
               <Text style={styles.cardDate}>{shortDate.format(date)}</Text>
             </View>
-            <Display style={styles.cardTitle}>{item.eyebrow}</Display>
+            <Display style={styles.cardTitle}>{item?.eyebrow ?? 'Loading…'}</Display>
             <View style={[styles.status, record ? (record.correct ? styles.statusRight : styles.statusWrong) : tooLate ? styles.statusLate : null]}>
               <Text style={styles.statusText}>
                 {record ? `${record.correct ? '✓ Got it' : '× Missed it'}${onTime ? '' : ' · caught up'}` : tooLate ? 'Play late · no streak' : 'Play this one'} →

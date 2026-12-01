@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useAccount } from '@/lib/account';
 import { useProgress } from '@/lib/progress';
@@ -17,6 +17,7 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
   const isToday = viewKey === today;
   const scroll = useRef<ScrollViewInstance>(null);
   const dailyY = useRef(0);
+  const [refreshes, setRefreshes] = useState(0);
   const date = new Date(`${viewKey}T12:00:00`);
   const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(date);
 
@@ -27,6 +28,7 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
       onRefresh={isToday ? () => {
         reload();
         void account.refresh();
+        setRefreshes((value) => value + 1);
       } : undefined}
     >
       {account.banner && isToday && (
@@ -63,7 +65,7 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
           dailyY.current = event.nativeEvent.layout.y;
         }}
       >
-        <DailyView key={viewKey} viewKey={viewKey} onScrollTo={(y) => scroll.current?.scrollTo({ y: dailyY.current + y - 12, animated: true })} />
+        <DailyView key={`${viewKey}:${refreshes}`} viewKey={viewKey} onScrollTo={(y) => scroll.current?.scrollTo({ y: dailyY.current + y - 12, animated: true })} />
       </View>
       {isToday && (
         <>

@@ -87,7 +87,8 @@ export async function fetchDaily(dailyDate: string, signal?: AbortSignal): Promi
       signal: controller.signal,
       headers: authHeaders({ Accept: 'application/json' }),
     });
-    if (!res.ok) throw new ApiError(`Daily request failed with ${res.status}`);
+    // A problem with its status, so the screen can tell "nothing scheduled" (404) from an outage.
+    if (!res.ok) throw new ApiProblemError(res.status, undefined, `Daily request failed with ${res.status}`);
     const parsed = DailyResponseSchema.safeParse(await res.json());
     if (!parsed.success || parsed.data.dailyDate !== dailyDate) throw new ApiError('Daily response does not match the contract');
     return parsed.data;

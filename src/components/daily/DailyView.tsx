@@ -5,13 +5,14 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { STREAK_REPAIR_DAYS, countsForStreak } from '@/shared';
 import { useAccount } from '@/lib/account';
 import { useDailyQuestion } from '@/lib/dailyContent';
+import type { KnowledgeQuestion } from '@/lib/knowledge';
 import type { DailyHistory } from '@/lib/dailyHistory';
 import { haptics } from '@/lib/haptics';
 import { useProgress } from '@/lib/progress';
 import { buildShareText, shareText, webHome } from '@/lib/share';
 import { AnswerOption, type OptionState } from '@/components/AnswerOption';
 import { ReportQuestion } from '@/components/ReportQuestion';
-import { Block, Body, Button, Chip, Display, ErrorText, Icon, Kicker, Label, LinkButton, PressBlock } from '@/ui/kit';
+import { Block, Body, Button, Chip, Display, ErrorText, Icon, Kicker, Label, LinkButton, PressBlock, Skeleton } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
 
 export function issueNumber(history: DailyHistory, key: string): number {
@@ -26,12 +27,31 @@ const open = (url: string) => void WebBrowser.openBrowserAsync(url);
  * Same behaviour as the web's Daily page (FR-1–FR-3, FR-6–FR-10).
  */
 export function DailyView({ viewKey, onScrollTo }: { viewKey: string; onScrollTo?: (y: number) => void }) {
+  const { history } = useProgress();
+  const daily = useDailyQuestion(viewKey, history.plays[viewKey]?.questionId);
+  if (daily.status === 'ready') return <LoadedDaily key={daily.question.id} viewKey={viewKey} question={daily.question} onScrollTo={onScrollTo} />;
+  return (
+    <Block offset={8} radius={26} border={3} style={styles.pending}>
+      {daily.status === 'loading' ? (
+        <Skeleton count={1} height={300} label="Loading today's question" />
+      ) : (
+        <>
+          <Display style={styles.pendingTitle}>{daily.notScheduled ? 'No question yet' : "Couldn't load the question"}</Display>
+          <Body>{daily.notScheduled ? 'Nothing is scheduled for this day yet. Check back soon.' : 'Check your connection and try again.'}</Body>
+          {!daily.notScheduled && <Button label="Try again" onPress={daily.retry} />}
+        </>
+      )}
+    </Block>
+  );
+}
+
+/** The Daily once its question has arrived from the backend. */
+function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; question: KnowledgeQuestion; onScrollTo?: (y: number) => void }) {
   const account = useAccount();
   const progress = useProgress();
   const { history, today } = progress;
   const isToday = viewKey === today;
   const stored = history.plays[viewKey];
-  const question = useDailyQuestion(viewKey, stored?.questionId);
   const previous = stored?.questionId === question.id ? stored : undefined;
   const [selected, setSelected] = useState<number | null>(previous?.selectedIndex ?? null);
   const submitted = Boolean(previous);
@@ -201,6 +221,8 @@ function Resource({ small, title, cta, color, onPress }: { small: string; title:
 
 const styles = StyleSheet.create({
   root: { gap: 26 },
+  pending: { padding: 18, gap: 12 },
+  pendingTitle: { fontSize: 26, lineHeight: 29, letterSpacing: -1 },
   card: { overflow: 'hidden' },
   panel: { padding: 18, gap: 14 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
