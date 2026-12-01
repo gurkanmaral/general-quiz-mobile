@@ -10,11 +10,11 @@ export const JOIN_ERRORS: Record<string, string> = {
   'lobby.profileIncomplete': 'Finish your profile first.',
 };
 
-export type Connection = { status: 'joining' } | { status: 'joined'; state: LobbyState } | { status: 'gone'; message: string };
+export type Connection = { status: 'joining'; /** The last connection attempt failed. */ trouble?: boolean } | { status: 'joined'; state: LobbyState } | { status: 'gone'; message: string };
 export type Send = (event: string, payload?: unknown) => Promise<LobbyAck>;
 
 /** The Lobby socket for one code: joins (and rejoins after reconnects), and follows `lobby:state`. */
-export function useLobby(code: string, enabled: boolean): { connection: Connection; send: Send } {
+export function useLobby(code: string, enabled: boolean): { connection: Connection; send: Send; retry: () => void } {
   const [connection, setConnection] = useState<Connection>({ status: 'joining' });
   const socketRef = useRef<ReturnType<typeof openSocket> | null>(null);
 
@@ -39,6 +39,8 @@ export function useLobby(code: string, enabled: boolean): { connection: Connecti
     });
     // Every (re)connection joins again, so a dropped player continues where the game is (FR-33).
     socket.on('connect', join);
+    // Without this a refused or unreachable server looks like an endless "joining".
+    socket.on('connect_error', () => setConnection((current) => (current.status === 'joining' ? { status: 'joining', trouble: true } : current)));
     if (socket.connected) join();
     return () => {
       socketRef.current = null;
@@ -58,7 +60,12 @@ export function useLobby(code: string, enabled: boolean): { connection: Connecti
       }),
     [],
   );
-  return { connection, send };
+  /** Connects again now (Socket.IO doesn't retry by itself when the server refuses the session). */
+  const retry = useCallback(() => {
+    setConnection({ status: 'joining' });
+    socketRef.current?.disconnect().connect();
+  }, []);
+  return { connection, send, retry };
 }
 
 /** Milliseconds left until a server time, using the offset between server and device clocks. */

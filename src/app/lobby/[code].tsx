@@ -18,7 +18,7 @@ export default function LobbyScreen() {
     // Signed-out players sign in first, then come back here (FR-28).
     if (status === 'signedOut' || status === 'unavailable') requireSignIn(`/lobby/${code}`);
   }, [status, code, requireSignIn]);
-  const { connection, send } = useLobby(code, ready);
+  const { connection, send, retry } = useLobby(code, ready);
   const navigation = useNavigation();
   const joined = connection.status === 'joined';
   const phase = joined ? connection.state.phase : null;
@@ -41,7 +41,7 @@ export default function LobbyScreen() {
   const header = (
     <BackBar
       title={phase === 'question' || phase === 'reveal' ? 'Live game' : `Lobby ${code}`}
-      onBack={() => router.navigate('/quizzes')}
+      onBack={() => router.navigate('/lobby')}
       right={joined && phase === 'question' ? <QuestionTimer state={connection.state} /> : undefined}
     />
   );
@@ -56,11 +56,12 @@ export default function LobbyScreen() {
   }
   return (
     <Screen header={header} footer={footer}>
-      {connection.status === 'joining' && <Skeleton count={2} height={200} label={`Joining Lobby ${code}`} />}
+      {connection.status === 'joining' && connection.trouble && <Note tone="error" action={{ label: 'Try again', onPress: retry }}>Couldn't connect to the Lobby. Check your connection.</Note>}
+      {connection.status === 'joining' && !connection.trouble && <Skeleton count={2} height={200} label={`Joining Lobby ${code}`} />}
       {connection.status === 'gone' && (
         <Block offset={8} radius={24} border={3} style={{ padding: 18, gap: 14 }}>
           <ErrorText>{connection.message}</ErrorText>
-          <Button label="Back to Quizzes" tone="white" onPress={() => router.navigate('/quizzes')} />
+          <Button label="Back to Lobby" tone="white" onPress={() => router.navigate('/lobby')} />
         </Block>
       )}
       {connection.status === 'joined' && connection.state.phase === 'waiting' && <WaitingRoom state={connection.state} send={send} />}

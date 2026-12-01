@@ -302,7 +302,7 @@ export function Avatar({ id, size = 'md', faded = false }: { id: AvatarId | null
 // ---------------------------------------------------------------------------------------------
 // Icons (stroke paths, the same shapes as the web's inline SVGs)
 
-export type IconName = 'arrow' | 'down' | 'play' | 'bell' | 'today' | 'quizzes' | 'library' | 'profile' | 'close' | 'back' | 'share' | 'check';
+export type IconName = 'arrow' | 'down' | 'play' | 'bell' | 'today' | 'quizzes' | 'lobby' | 'library' | 'profile' | 'close' | 'back' | 'share' | 'check';
 
 const PATHS: Record<IconName, string> = {
   arrow: 'M4 10h11M11 6l4 4-4 4',
@@ -311,6 +311,7 @@ const PATHS: Record<IconName, string> = {
   bell: 'M5 14V9a5 5 0 1 1 10 0v5l1.6 1.6H3.4L5 14ZM8.3 17.5h3.4',
   today: 'M4 5h12v11H4zM4 8.5h12M7.5 3v3.5M12.5 3v3.5',
   quizzes: 'M3.5 3.5h5.5v5.5H3.5zM11 3.5h5.5v5.5H11zM3.5 11h5.5v5.5H3.5zM11 11h5.5v5.5H11z',
+  lobby: 'M7.5 9.5a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6ZM2.5 16c.5-2.8 2.5-4.2 5-4.2s4.5 1.4 5 4.2M13 4.2a2.7 2.7 0 0 1 0 5.1M14.5 12c1.7.5 2.8 1.8 3.1 4',
   library: 'M4 4h3v12H4zM8.5 4h3v12h-3zM13 4.6l2.8-.8 2.4 11.4-2.8.8z',
   profile: 'M10 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM4 16.5c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5',
   close: 'M5 5l10 10M15 5 5 15',

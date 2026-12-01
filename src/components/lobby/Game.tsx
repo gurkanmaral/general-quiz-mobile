@@ -243,7 +243,7 @@ export function PodiumActions({ state, send }: { state: LobbyState; send: Send }
   return (
     <View style={styles.podiumActions}>
       {isHost ? <Button label="Play again" size="lg" onPress={() => void send(LOBBY_COMMANDS.playAgain)} /> : <Body style={styles.center}>The Host can start another round.</Body>}
-      <Button label="Leave" tone="white" onPress={() => router.navigate('/quizzes')} />
+      <Button label="Leave" tone="white" onPress={() => router.navigate('/lobby')} />
     </View>
   );
 }

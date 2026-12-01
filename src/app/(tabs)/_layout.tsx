@@ -8,6 +8,7 @@ import { colors, fonts } from '@/ui/theme';
 const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: 'index', label: 'Today', icon: 'today' },
   { name: 'quizzes', label: 'Quizzes', icon: 'quizzes' },
+  { name: 'lobby', label: 'Lobby', icon: 'lobby' },
   { name: 'library', label: 'Library', icon: 'library' },
   { name: 'profile', label: 'Profile', icon: 'profile' },
 ];
