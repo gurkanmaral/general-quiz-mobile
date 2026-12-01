@@ -5,6 +5,7 @@ import { useAccount } from '@/lib/account';
 import { ApiProblemError, reportQuestion } from '@/lib/api';
 import { Body, Button, ErrorText, Label, LinkButton } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 type State = 'idle' | 'open' | 'sending' | 'sent';
 
@@ -29,32 +30,32 @@ export function ReportQuestion({ questionSlug, source, returnTo }: { questionSlu
     } catch (caught) {
       setError(
         caught instanceof ApiProblemError && caught.code === RATE_LIMITED_CODE
-          ? "You've sent a lot of reports. Please try again later."
-          : "Couldn't send your report. Try again.",
+          ? t("You've sent a lot of reports. Please try again later.")
+          : t("Couldn't send your report. Try again."),
       );
       setState('open');
     }
   };
 
-  if (state === 'sent') return <Body style={styles.done}>Thanks — we'll check this question.</Body>;
-  if (state === 'idle') return <LinkButton label="⚑ Report a wrong question" onPress={open} color={colors.ink} />;
+  if (state === 'sent') return <Body style={styles.done}>{t("Thanks — we'll check this question.")}</Body>;
+  if (state === 'idle') return <LinkButton label={t('⚑ Report a wrong question')} onPress={open} color={colors.ink} />;
   return (
     <View style={styles.form}>
-      <Label>What looks wrong? (optional)</Label>
+      <Label>{t('What looks wrong? (optional)')}</Label>
       <TextInput
         value={note}
         onChangeText={setNote}
         maxLength={REPORT_NOTE_MAX}
         multiline
-        placeholder="e.g. The date in the story is wrong."
+        placeholder={t('e.g. The date in the story is wrong.')}
         placeholderTextColor={colors.faint}
-        accessibilityLabel="What looks wrong?"
+        accessibilityLabel={t('What looks wrong?')}
         style={styles.input}
       />
       {error && <ErrorText>{error}</ErrorText>}
       <View style={styles.row}>
-        <Button label={state === 'sending' ? 'Sending…' : 'Send report'} size="sm" tone="white" busy={state === 'sending'} onPress={() => void send()} />
-        <LinkButton label="Cancel" onPress={() => setState('idle')} />
+        <Button label={state === 'sending' ? t('Sending…') : t('Send report')} size="sm" tone="white" busy={state === 'sending'} onPress={() => void send()} />
+        <LinkButton label={t('Cancel')} onPress={() => setState('idle')} />
       </View>
     </View>
   );

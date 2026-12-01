@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { QUESTION_CATEGORIES, localize, type QuizSummary } from '@/contracts';
+import { QUESTION_CATEGORIES, type QuizSummary } from '@/contracts';
 import { useAccount } from '@/lib/account';
 import { createLobby, fetchQuizzes } from '@/lib/api';
 import { storage } from '@/lib/storage';
@@ -11,6 +11,7 @@ import { percent } from '@/lib/format';
 import { AppHeader, Screen } from '@/ui/Screen';
 import { Block, Body, Button, Chip, Display, Kicker, Note, PageTitle, PressBlock, Skeleton } from '@/ui/kit';
 import { accents, colors, fonts } from '@/ui/theme';
+import { localize, t, tx } from '@/lib/translate';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; quizzes: QuizSummary[] };
 type Category = (typeof QUESTION_CATEGORIES)[number];
@@ -34,7 +35,7 @@ function readFilter(): Filter {
   return value && (value === 'All' || (QUESTION_CATEGORIES as readonly string[]).includes(value)) ? (value as Filter) : 'All';
 }
 
-const countLabel = (count: number) => (count === 0 ? 'Coming soon' : `${count} ${count === 1 ? 'quiz' : 'quizzes'}`);
+const countLabel = (count: number) => (count === 0 ? t('Coming soon') : count === 1 ? t('{0} quiz', count) : t('{0} quizzes', count));
 
 
 function CategoryPicker({ quizzes, selected, onPick }: { quizzes: readonly QuizSummary[]; selected: Filter; onPick: (value: Filter) => void }) {
@@ -46,7 +47,7 @@ function CategoryPicker({ quizzes, selected, onPick }: { quizzes: readonly QuizS
   ];
   return (
     // A swipeable row on a phone, so the quizzes start on the first screen.
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catsScroll} contentContainerStyle={styles.cats} accessibilityLabel="Categories">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catsScroll} contentContainerStyle={styles.cats} accessibilityLabel={t('Categories')}>
       {tiles.map((tile) => {
         const active = selected === tile.value;
         return (
@@ -65,7 +66,7 @@ function CategoryPicker({ quizzes, selected, onPick }: { quizzes: readonly QuizS
             style={[styles.cat, active && styles.catActive]}
           >
             <Text style={styles.catIcon}>{tile.icon}</Text>
-            <Text style={styles.catName}>{tile.value === 'All' ? 'All quizzes' : tile.value}</Text>
+            <Text style={styles.catName}>{tile.value === 'All' ? t('All quizzes') : t(tile.value)}</Text>
             <Text style={styles.catCount}>{countLabel(tile.count)}</Text>
           </PressBlock>
         );
@@ -97,39 +98,35 @@ function QuizCard({ quiz }: { quiz: QuizSummary }) {
   return (
     <Block offset={5} radius={18} color={accents[quiz.theme] ?? colors.white} style={styles.quiz}>
       <View style={styles.quizTop}>
-        <Chip label={quiz.category} />
-        <Text style={styles.quizMeta}>
-          {quiz.questionCount} Q · {quiz.expertCount} expert
-        </Text>
+        <Chip label={t(quiz.category)} />
+        <Text style={styles.quizMeta}>{t('{0} Q · {1} expert', quiz.questionCount, quiz.expertCount)}</Text>
       </View>
       <Display style={styles.quizTitle}>{title}</Display>
       <Body style={styles.quizText}>{localize(quiz.description)}</Body>
       <AwardChips awards={quiz.awards} />
       {quiz.record && (
         <View style={styles.record}>
-          <View style={styles.meter} accessibilityRole="progressbar" accessibilityLabel="Answered correctly" accessibilityValue={{ min: 0, max: 100, now: percent(quiz.record.correctShare) }}>
+          <View style={styles.meter} accessibilityRole="progressbar" accessibilityLabel={t('Answered correctly')} accessibilityValue={{ min: 0, max: 100, now: percent(quiz.record.correctShare) }}>
             <View style={[styles.meterFill, { width: `${percent(quiz.record.correctShare)}%` }]} />
           </View>
           <Body style={styles.recordText}>
-            <Text style={styles.bold}>{percent(quiz.record.correctShare)}%</Text> answered correctly · {quiz.record.gamesPlayed} game{quiz.record.gamesPlayed === 1 ? '' : 's'}
+            {tx('{0} answered correctly · {1}', <Text style={styles.bold}>{t('{0}%', percent(quiz.record.correctShare))}</Text>, quiz.record.gamesPlayed === 1 ? t('{0} game', quiz.record.gamesPlayed) : t('{0} games', quiz.record.gamesPlayed))}
           </Body>
         </View>
       )}
       <View style={styles.quizFoot}>
         <Text style={[styles.best, !quiz.best && styles.bestEmpty]}>
           {quiz.best ? (
-            <>
-              Best <Text style={styles.bestScore}>{quiz.best.score}/{quiz.best.total}</Text>
-            </>
+            tx('Best {0}', <Text style={styles.bestScore}>{quiz.best.score}/{quiz.best.total}</Text>)
           ) : status === 'signedIn' ? (
-            'Not played yet'
+            t('Not played yet')
           ) : (
-            'Sign in to play'
+            t('Sign in to play')
           )}
         </Text>
         <View style={styles.buttons}>
-          <Button label={opening === 'failed' ? 'Try again' : 'Lobby'} tone="white" size="sm" busy={opening === 'busy'} onPress={() => void openLobby()} accessibilityLabel={`Create Lobby for ${title}`} />
-          <Button label="Play" tone="ink" size="sm" icon="play" onPress={play} accessibilityLabel={`Play ${title}`} />
+          <Button label={opening === 'failed' ? t('Try again') : t('Lobby')} tone="white" size="sm" busy={opening === 'busy'} onPress={() => void openLobby()} accessibilityLabel={t('Create Lobby for {0}', title)} />
+          <Button label={t('Play')} tone="ink" size="sm" icon="play" onPress={play} accessibilityLabel={t('Play {0}', title)} />
         </View>
       </View>
     </Block>
@@ -173,21 +170,19 @@ export default function QuizzesScreen() {
       }}
     >
       <View style={styles.intro}>
-        <Kicker>Play a whole topic</Kicker>
-        <PageTitle>Quizzes</PageTitle>
-        <Body>Pick a topic, then a quiz. Ten questions a game; earn badges and titles as you master it.</Body>
+        <Kicker>{t('Play a whole topic')}</Kicker>
+        <PageTitle>{t('Quizzes')}</PageTitle>
+        <Body>{t('Pick a topic, then a quiz. Ten questions a game; earn badges and titles as you master it.')}</Body>
       </View>
-      {state.status === 'loading' && <Skeleton count={3} height={170} label="Loading quizzes" />}
+      {state.status === 'loading' && <Skeleton count={3} height={170} label={t('Loading quizzes')} />}
       {state.status === 'error' && (
-        <Note tone="error" action={{ label: 'Try again', onPress: retry }}>
-          Couldn't load the quizzes. Check your connection.
-        </Note>
+        <Note tone="error" action={{ label: t('Try again'), onPress: retry }}>{t("Couldn't load the quizzes. Check your connection.")}</Note>
       )}
-      {state.status === 'ready' && state.quizzes.length === 0 && <Note>No quizzes yet — check back soon.</Note>}
+      {state.status === 'ready' && state.quizzes.length === 0 && <Note>{t('No quizzes yet — check back soon.')}</Note>}
       {state.status === 'ready' && state.quizzes.length > 0 && (
         <>
           <CategoryPicker quizzes={state.quizzes} selected={filter} onPick={pick} />
-          <Display style={styles.groupTitle}>{filter === 'All' ? 'All quizzes' : filter}</Display>
+          <Display style={styles.groupTitle}>{filter === 'All' ? t('All quizzes') : t(filter)}</Display>
           <View style={styles.list}>
             {state.quizzes
               .filter((quiz) => filter === 'All' || quiz.category === filter)

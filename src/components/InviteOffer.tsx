@@ -7,6 +7,7 @@ import { ApiProblemError, fetchLinkOwner, sendFriendRequest } from '@/lib/api';
 import { BackBar, Screen } from '@/ui/Screen';
 import { Avatar, Block, Body, Button, Display, Kicker, Note } from '@/ui/kit';
 import { colors } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 type Owner = LinkOwnerResponse['player'];
 
@@ -41,35 +42,35 @@ export function InviteOffer({ kind, token }: { kind: 'friend' | 'nudge'; token: 
     setBusy(true);
     try {
       const result = await sendFriendRequest({ token });
-      setDone(result.status === 'friends' ? `You and ${owner.username} are now Friends.` : `Friend Request sent to ${owner.username}.`);
+      setDone(result.status === 'friends' ? t('You and {0} are now Friends.', owner.username) : t('Friend Request sent to {0}.', owner.username));
     } catch (caught) {
-      setDone(caught instanceof ApiProblemError && caught.code === 'social.alreadyFriends' ? `You and ${owner.username} are already Friends.` : "Couldn't send the Friend Request. Try again from Friends.");
+      setDone(caught instanceof ApiProblemError && caught.code === 'social.alreadyFriends' ? t('You and {0} are already Friends.', owner.username) : t("Couldn't send the Friend Request. Try again from Friends."));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen header={<BackBar title={kind === 'friend' ? 'Friend link' : 'Nudge'} onBack={() => router.replace('/')} />}>
-      {dead && <Note tone="error">This link no longer works.</Note>}
-      {!dead && !owner && <Note>Opening the link…</Note>}
+    <Screen header={<BackBar title={kind === 'friend' ? t('Friend link') : t('Nudge')} onBack={() => router.replace('/')} />}>
+      {dead && <Note tone="error">{t('This link no longer works.')}</Note>}
+      {!dead && !owner && <Note>{t('Opening the link…')}</Note>}
       {owner && (
         <Block offset={8} radius={24} border={3} color={kind === 'nudge' ? colors.yellow : colors.sky} style={styles.card}>
-          <Kicker color={colors.white}>{kind === 'nudge' ? 'You got nudged' : 'Friend link'}</Kicker>
+          <Kicker color={colors.white}>{kind === 'nudge' ? t('You got nudged') : t('Friend link')}</Kicker>
           <View style={styles.owner}>
             <Avatar id={owner.avatar} size="xl" />
-            <Display style={styles.title}>{kind === 'nudge' ? `${owner.username} nudged you: today's question is waiting!` : `${owner.username} shared their friend link.`}</Display>
+            <Display style={styles.title}>{kind === 'nudge' ? t("{0} nudged you: today's question is waiting!", owner.username) : t('{0} shared their friend link.', owner.username)}</Display>
           </View>
           {done ? (
             <Note tone="success">{done}</Note>
           ) : self ? (
-            <Body>That's your own link — share it with friends.</Body>
+            <Body>{t("That's your own link — share it with friends.")}</Body>
           ) : ready && connected ? (
-            <Body>You and {owner.username} are already Friends.</Body>
+            <Body>{t('You and {0} are already Friends.', owner.username)}</Body>
           ) : (
-            <Button label={ready ? 'Send Friend Request' : `Sign in to add ${owner.username}`} tone="ink" size="lg" busy={busy} onPress={() => void add()} />
+            <Button label={ready ? t('Send Friend Request') : t('Sign in to add {0}', owner.username)} tone="ink" size="lg" busy={busy} onPress={() => void add()} />
           )}
-          {kind === 'nudge' && <Button label="Play today's question" tone="white" icon="arrow" onPress={() => router.replace('/')} />}
+          {kind === 'nudge' && <Button label={t("Play today's question")} tone="white" icon="arrow" onPress={() => router.replace('/')} />}
         </Block>
       )}
     </Screen>

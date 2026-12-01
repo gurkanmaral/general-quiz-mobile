@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LOBBY_COMMANDS, LOBBY_EVENTS, LOBBY_NAMESPACE, LobbyAckSchema, LobbyRemovedSchema, LobbyStateSchema, type LobbyAck, type LobbyState } from '@/contracts';
 import { openSocket } from '@/lib/realtime';
+import { t } from '@/lib/translate';
 
 export const JOIN_ERRORS: Record<string, string> = {
-  'lobby.notFound': 'This Lobby has closed or the code is wrong.',
-  'lobby.full': 'This Lobby is full (20 players).',
-  'lobby.inProgress': 'This game has already started. You can join the next one.',
-  'lobby.kicked': 'The Host removed you from this Lobby.',
-  'lobby.profileIncomplete': 'Finish your profile first.',
+  'lobby.notFound': t('This Lobby has closed or the code is wrong.'),
+  'lobby.full': t('This Lobby is full (20 players).'),
+  'lobby.inProgress': t('This game has already started. You can join the next one.'),
+  'lobby.kicked': t('The Host removed you from this Lobby.'),
+  'lobby.profileIncomplete': t('Finish your profile first.'),
 };
 
 export type Connection = { status: 'joining'; /** The last connection attempt failed. */ trouble?: boolean } | { status: 'joined'; state: LobbyState } | { status: 'gone'; message: string };
@@ -26,7 +27,7 @@ export function useLobby(code: string, enabled: boolean): { connection: Connecti
     const join = () =>
       socket.emit(LOBBY_COMMANDS.join, { code }, (reply: unknown) => {
         const ack = LobbyAckSchema.safeParse(reply);
-        if (ack.success && !ack.data.ok) setConnection({ status: 'gone', message: JOIN_ERRORS[ack.data.code] ?? "Couldn't join this Lobby." });
+        if (ack.success && !ack.data.ok) setConnection({ status: 'gone', message: JOIN_ERRORS[ack.data.code] ?? t("Couldn't join this Lobby.") });
       });
     socket.on(LOBBY_EVENTS.state, (payload: unknown) => {
       const state = LobbyStateSchema.safeParse(payload);
@@ -35,7 +36,7 @@ export function useLobby(code: string, enabled: boolean): { connection: Connecti
     socket.on(LOBBY_EVENTS.removed, (payload: unknown) => {
       const removed = LobbyRemovedSchema.safeParse(payload);
       if (!removed.success) return;
-      setConnection({ status: 'gone', message: removed.data.reason === 'kicked' ? JOIN_ERRORS['lobby.kicked']! : 'This Lobby has closed.' });
+      setConnection({ status: 'gone', message: removed.data.reason === 'kicked' ? JOIN_ERRORS['lobby.kicked']! : t('This Lobby has closed.') });
     });
     // Every (re)connection joins again, so a dropped player continues where the game is (FR-33).
     socket.on('connect', join);

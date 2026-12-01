@@ -3,7 +3,7 @@ import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'e
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
-import { localize, type SoloAnswerResponse, type SoloGameResponse } from '@/contracts';
+import type { SoloAnswerResponse, SoloGameResponse } from '@/contracts';
 import { useAccount } from '@/lib/account';
 import { confirm } from '@/lib/confirm';
 import { haptics } from '@/lib/haptics';
@@ -15,6 +15,7 @@ import { BackBar, Screen } from '@/ui/Screen';
 import { Block, Body, Button, Chip, Display, ErrorText, Kicker, Label, LinkButton, Skeleton } from '@/ui/kit';
 import { accents, colors, fonts } from '@/ui/theme';
 import { percent } from '@/lib/format';
+import { localize, t, tx } from '@/lib/translate';
 
 type Phase =
   | { name: 'starting' }
@@ -25,10 +26,10 @@ type Phase =
 
 function resultLine(score: number, total: number): string {
   const share = score / total;
-  if (share === 1) return 'Flawless. Every single one.';
-  if (share >= 0.8) return 'Brilliant — you really know this.';
-  if (share >= 0.5) return 'Solid run. Play again to fill the gaps.';
-  return 'Every miss is a story you know now. Go again!';
+  if (share === 1) return t('Flawless. Every single one.');
+  if (share >= 0.8) return t('Brilliant — you really know this.');
+  if (share >= 0.5) return t('Solid run. Play again to fill the gaps.');
+  return t('Every miss is a story you know now. Go again!');
 }
 
 /** A Solo Game (FR-14): ten Questions one by one; the server records each answer and reveals the story. */
@@ -48,7 +49,7 @@ export default function SoloGameScreen() {
   // Swiping back, the Android back button or the back arrow mid-game asks first.
   const midGame = phase.name === 'playing';
   usePreventRemove(midGame, ({ data }) => {
-    void confirm({ title: 'Leave this game?', message: 'Your answers so far are saved, but this game ends here.', action: 'Leave game', cancel: 'Keep playing' }).then((leave) => {
+    void confirm({ title: t('Leave this game?'), message: t('Your answers so far are saved, but this game ends here.'), action: t('Leave game'), cancel: t('Keep playing') }).then((leave) => {
       if (leave) navigation.dispatch(data.action);
     });
   });
@@ -83,7 +84,7 @@ export default function SoloGameScreen() {
       setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, revealY.current + 4), animated: true }), 250);
     } catch (caught) {
       if (caught instanceof ApiProblemError && caught.code === 'quizzes.gameOver') setPhase({ name: 'replaced' });
-      else setError("Couldn't save your answer. Check your connection and try again.");
+      else setError(t("Couldn't save your answer. Check your connection and try again."));
     } finally {
       setSaving(false);
     }
@@ -99,18 +100,18 @@ export default function SoloGameScreen() {
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const back = <BackBar title="Solo game" onBack={() => router.navigate('/quizzes')} />;
+  const back = <BackBar title={t('Solo game')} onBack={() => router.navigate('/quizzes')} />;
 
   if (status === 'loading') return <Screen header={back}>{null}</Screen>;
   if (!ready) {
     return (
       <Screen header={back}>
         <Block offset={8} radius={24} border={3} style={styles.card}>
-          <Kicker>Solo game</Kicker>
-          <Display style={styles.h1}>Sign in to play</Display>
-          <Body>Quizzes keep your record, badges and titles on your account. The Daily stays free without one.</Body>
-          <Button label="Sign in or create an account" size="lg" onPress={() => requireSignIn(`/play/${slug}`)} />
-          <LinkButton label="Back to Quizzes" onPress={() => router.navigate('/quizzes')} />
+          <Kicker>{t('Solo game')}</Kicker>
+          <Display style={styles.h1}>{t('Sign in to play')}</Display>
+          <Body>{t('Quizzes keep your record, badges and titles on your account. The Daily stays free without one.')}</Body>
+          <Button label={t('Sign in or create an account')} size="lg" onPress={() => requireSignIn(`/play/${slug}`)} />
+          <LinkButton label={t('Back to Quizzes')} onPress={() => router.navigate('/quizzes')} />
         </Block>
       </Screen>
     );
@@ -118,19 +119,19 @@ export default function SoloGameScreen() {
   if (phase.name === 'starting') {
     return (
       <Screen header={back}>
-        <Skeleton count={1} height={420} label="Shuffling questions" />
+        <Skeleton count={1} height={420} label={t('Shuffling questions')} />
       </Screen>
     );
   }
   if (phase.name === 'startFailed' || phase.name === 'replaced') {
     const message =
-      phase.name === 'replaced' ? 'This game was replaced by a newer one (maybe on another device).' : phase.notFound ? "This quiz isn't available." : "Couldn't start the game. Check your connection and try again.";
+      phase.name === 'replaced' ? t('This game was replaced by a newer one (maybe on another device).') : phase.notFound ? t("This quiz isn't available.") : t("Couldn't start the game. Check your connection and try again.");
     return (
       <Screen header={back}>
         <Block offset={8} radius={24} border={3} style={styles.card}>
           <ErrorText>{message}</ErrorText>
-          {!(phase.name === 'startFailed' && phase.notFound) && <Button label={phase.name === 'replaced' ? 'Start a new game' : 'Try again'} onPress={playAgain} />}
-          <LinkButton label="Back to Quizzes" onPress={() => router.navigate('/quizzes')} />
+          {!(phase.name === 'startFailed' && phase.notFound) && <Button label={phase.name === 'replaced' ? t('Start a new game') : t('Try again')} onPress={playAgain} />}
+          <LinkButton label={t('Back to Quizzes')} onPress={() => router.navigate('/quizzes')} />
         </Block>
       </Screen>
     );
@@ -146,14 +147,14 @@ export default function SoloGameScreen() {
         header={back}
         footer={
           <>
-            <Button label="Play again" size="lg" onPress={playAgain} />
-            <LinkButton label="Back to Quizzes" onPress={() => router.navigate('/quizzes')} />
+            <Button label={t('Play again')} size="lg" onPress={playAgain} />
+            <LinkButton label={t('Back to Quizzes')} onPress={() => router.navigate('/quizzes')} />
           </>
         }
       >
         <Block offset={8} radius={24} border={3} style={styles.card}>
           <Kicker color={accent}>{title}</Kicker>
-          <Animated.View entering={ZoomIn.springify().damping(11)} style={styles.scoreRow} accessible accessibilityLabel={`${result.score} out of ${result.total}`}>
+          <Animated.View entering={ZoomIn.springify().damping(11)} style={styles.scoreRow} accessible accessibilityLabel={t('{0} out of {1}', result.score, result.total)}>
             <Text style={styles.score}>{result.score}</Text>
             <Text style={styles.scoreTotal}>/{result.total}</Text>
           </Animated.View>
@@ -163,8 +164,14 @@ export default function SoloGameScreen() {
           <UnlockCelebration unlocks={phase.last.unlocks} />
           {phase.last.record && (
             <Body style={styles.record}>
-              Quiz Record: <Text style={styles.bold}>{percent(phase.last.record.correctShare)}%</Text> of {title} answered correctly · {phase.last.record.correctStandard} standard, {phase.last.record.correctExpert} expert ·{' '}
-              {phase.last.record.gamesPlayed} game{phase.last.record.gamesPlayed === 1 ? '' : 's'} played
+              {tx(
+                'Quiz Record: {0} of {1} answered correctly · {2} standard, {3} expert · {4} played',
+                <Text style={styles.bold}>{t('{0}%', percent(phase.last.record.correctShare))}</Text>,
+                title,
+                phase.last.record.correctStandard,
+                phase.last.record.correctExpert,
+                phase.last.record.gamesPlayed === 1 ? t('{0} game', phase.last.record.gamesPlayed) : t('{0} games', phase.last.record.gamesPlayed),
+              )}
             </Body>
           )}
         </Block>
@@ -190,7 +197,7 @@ export default function SoloGameScreen() {
             title={title}
             onBack={() => router.navigate('/quizzes')}
             right={
-              <Text style={styles.count} accessibilityLabel={`Question ${index + 1} of ${total}`}>
+              <Text style={styles.count} accessibilityLabel={t('Question {0} of {1}', index + 1, total)}>
                 {index + 1} / {total}
               </Text>
             }
@@ -204,10 +211,10 @@ export default function SoloGameScreen() {
         !reveal ? (
           <>
             {error && <ErrorText>{error}</ErrorText>}
-            <Button label={saving ? 'Saving…' : selected === null ? 'Pick an answer' : 'Check answer'} icon="arrow" size="lg" busy={saving} disabled={selected === null} onPress={() => void submit()} />
+            <Button label={saving ? t('Saving…') : selected === null ? t('Pick an answer') : t('Check answer')} icon="arrow" size="lg" busy={saving} disabled={selected === null} onPress={() => void submit()} />
           </>
         ) : (
-          <Button label={reveal.result ? 'See your result' : 'Next question'} icon="arrow" size="lg" tone={reveal.correct ? 'lime' : 'yellow'} onPress={next} />
+          <Button label={reveal.result ? t('See your result') : t('Next question')} icon="arrow" size="lg" tone={reveal.correct ? 'lime' : 'yellow'} onPress={next} />
         )
       }
     >
@@ -216,14 +223,14 @@ export default function SoloGameScreen() {
           <Chip label={title} color={accent} />
         </View>
         <View style={styles.eyebrowRow}>
-          {question.difficulty === 'expert' && <Chip label="Expert" color={colors.coral} />}
+          {question.difficulty === 'expert' && <Chip label={t('Expert')} color={colors.coral} />}
           <Text style={styles.eyebrow}>{localize(question.eyebrow)}</Text>
         </View>
         <Animated.View key={question.slug} entering={FadeInDown.springify().damping(16)} style={styles.questionBlock}>
           <Display style={styles.question} accessibilityRole="header">
             {localize(question.text)}
           </Display>
-          <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Answer choices">
+          <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
             {question.options.map((option, optionIndex) => (
               <AnswerOption key={`${question.slug}-${optionIndex}`} index={optionIndex} label={localize(option)} state={optionState(optionIndex)} disabled={reveal !== null || saving} onPress={() => setSelected(optionIndex)} />
             ))}
@@ -238,7 +245,7 @@ export default function SoloGameScreen() {
           >
             <Block offset={5} down radius={16} color={reveal.correct ? colors.correct : colors.blush} style={styles.reveal}>
               <Text style={styles.verdict} accessibilityLiveRegion="polite">
-                {reveal.correct ? '✓ Correct' : '× Not quite'} · {reveal.score} / {total}
+                {reveal.correct ? t('✓ Correct') : t('× Not quite')} · {reveal.score} / {total}
               </Text>
               <Display style={styles.answerTitle}>{localize(reveal.answerTitle)}</Display>
               <Body>{localize(reveal.summary)}</Body>
@@ -250,7 +257,7 @@ export default function SoloGameScreen() {
                   </Body>
                 </View>
               ))}
-              <LinkButton label={`Source: ${localize(reveal.source.label)}`} onPress={() => void WebBrowser.openBrowserAsync(reveal.source.url)} />
+              <LinkButton label={t('Source: {0}', localize(reveal.source.label))} onPress={() => void WebBrowser.openBrowserAsync(reveal.source.url)} />
               <ReportQuestion key={question.slug} questionSlug={question.slug} source="solo" returnTo={`/play/${slug}`} />
             </Block>
           </Animated.View>

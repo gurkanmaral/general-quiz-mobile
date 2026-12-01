@@ -7,6 +7,7 @@ import { createLobby, fetchQuizzes } from '@/lib/api';
 import { AppHeader, Screen } from '@/ui/Screen';
 import { Block, Body, Button, Display, ErrorText, Kicker, Note, PageTitle } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 const CODE_LENGTH = 6;
 
@@ -31,8 +32,8 @@ function JoinCard() {
   };
   return (
     <Block offset={6} radius={20} border={3} style={styles.card}>
-      <Display style={styles.title}>Join a Lobby</Display>
-      <Body>Enter the code your friend sees, on web or mobile. You can paste their link too.</Body>
+      <Display style={styles.title}>{t('Join a Lobby')}</Display>
+      <Body>{t('Enter the code your friend sees, on web or mobile. You can paste their link too.')}</Body>
       <TextInput
         value={code}
         onChangeText={(text) => {
@@ -47,11 +48,11 @@ function JoinCard() {
         spellCheck={false}
         returnKeyType="join"
         onSubmitEditing={join}
-        accessibilityLabel="Lobby code"
+        accessibilityLabel={t('Lobby code')}
         style={styles.code}
       />
-      {invalid && <ErrorText>Check the code: it has 6 letters and numbers, and never I, O, 0 or 1.</ErrorText>}
-      <Button label="Join" size="lg" icon="arrow" disabled={code.length !== CODE_LENGTH} onPress={join} />
+      {invalid && <ErrorText>{t('Check the code: it has 6 letters and numbers, and never I, O, 0 or 1.')}</ErrorText>}
+      <Button label={t('Join')} size="lg" icon="arrow" disabled={code.length !== CODE_LENGTH} onPress={join} />
     </Block>
   );
 }
@@ -76,11 +77,11 @@ function CreateCard() {
   };
   return (
     <Block offset={6} radius={20} border={3} color={colors.sky} style={styles.card}>
-      <Display style={styles.title}>Host a Lobby</Display>
-      <Body>Choose the quiz, number of questions and timer in the room, then invite your friends.</Body>
-      {state === 'failed' && <ErrorText>Couldn't create the Lobby. Check your connection and try again.</ErrorText>}
-      {state === 'empty' && <ErrorText>There are no quizzes to play yet.</ErrorText>}
-      <Button label="Create Lobby" tone="ink" size="lg" busy={state === 'busy'} onPress={() => void create()} />
+      <Display style={styles.title}>{t('Host a Lobby')}</Display>
+      <Body>{t('Choose the quiz, number of questions and timer in the room, then invite your friends.')}</Body>
+      {state === 'failed' && <ErrorText>{t("Couldn't create the Lobby. Check your connection and try again.")}</ErrorText>}
+      {state === 'empty' && <ErrorText>{t('There are no quizzes to play yet.')}</ErrorText>}
+      <Button label={t('Create Lobby')} tone="ink" size="lg" busy={state === 'busy'} onPress={() => void create()} />
     </Block>
   );
 }
@@ -91,11 +92,11 @@ export default function LobbyTab() {
   return (
     <Screen header={<AppHeader />}>
       <View style={styles.intro}>
-        <Kicker>Play together, live</Kicker>
-        <PageTitle>Lobby</PageTitle>
+        <Kicker>{t('Play together, live')}</Kicker>
+        <PageTitle>{t('Lobby')}</PageTitle>
       </View>
       {status !== 'loading' && !ready && (
-        <Note action={{ label: 'Sign in', onPress: () => requireSignIn('/lobby') }}>You need an account to play with friends.</Note>
+        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn('/lobby') }}>{t('You need an account to play with friends.')}</Note>
       )}
       <JoinCard />
       <CreateCard />

@@ -1,14 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
-import { localize, type AwardSummary, type Rarity, type UnlockedAward } from '@/contracts';
+import type { AwardSummary, Rarity, UnlockedAward } from '@/contracts';
 import { Block, Body, Display, Label } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { localize, t } from '@/lib/translate';
 
 /** "🏅 Middle-earth Fan · 🎭 Gandalf": what a Quiz can award (FR-13). */
 export function AwardChips({ awards }: { awards: readonly AwardSummary[] }) {
   if (awards.length === 0) return null;
   return (
-    <View style={styles.chips} accessibilityLabel="Badges and Titles to earn">
+    <View style={styles.chips} accessibilityLabel={t('Badges and Titles to earn')}>
       {awards.map((award) => (
         <View key={award.slug} style={[styles.chip, award.kind === 'title' && styles.chipTitle]}>
           <Text style={styles.chipText}>
@@ -22,7 +23,7 @@ export function AwardChips({ awards }: { awards: readonly AwardSummary[] }) {
 
 /** "12% of players have this" (FR-19); "New" before Rarity is first computed. */
 export function rarityText(rarity: Rarity): string {
-  return rarity.percent === null ? 'Rarity not counted yet' : `${rarity.label} of players have this`;
+  return rarity.percent === null ? t('Rarity not counted yet') : t('{0} of players have this', rarity.label);
 }
 
 /** Celebrates Badges and Titles a game just unlocked (FR-16, FR-17): cards pop in one by one. */
@@ -30,13 +31,13 @@ export function UnlockCelebration({ unlocks }: { unlocks: readonly UnlockedAward
   if (unlocks.length === 0) return null;
   return (
     <View style={styles.unlocks}>
-      <Display style={styles.unlocksTitle}>{unlocks.length === 1 ? '🎉 New unlock!' : `🎉 ${unlocks.length} new unlocks!`}</Display>
+      <Display style={styles.unlocksTitle}>{unlocks.length === 1 ? t('🎉 New unlock!') : t('🎉 {0} new unlocks!', unlocks.length)}</Display>
       {unlocks.map((award, index) => (
         <Animated.View key={award.slug} entering={ZoomIn.delay(150 + index * 140).springify().damping(12)}>
           <Block offset={4} radius={16} color={award.kind === 'badge' ? colors.cream : colors.violet} style={styles.unlock}>
             <Text style={styles.unlockIcon}>{award.icon}</Text>
             <View style={styles.unlockBody}>
-              <Label>{award.kind === 'badge' ? 'Badge earned' : 'Title unlocked'}</Label>
+              <Label>{award.kind === 'badge' ? t('Badge earned') : t('Title unlocked')}</Label>
               <Display style={styles.unlockName}>{localize(award.name)}</Display>
               <Body style={styles.unlockText}>{localize(award.description)}</Body>
               <Text style={styles.rarity}>{rarityText(award.rarity)}</Text>

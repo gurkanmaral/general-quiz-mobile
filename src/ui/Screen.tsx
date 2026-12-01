@@ -9,6 +9,7 @@ import { useNotifications } from '@/lib/notifications';
 import { useProgress } from '@/lib/progress';
 import { Avatar, Icon, PressBlock } from './kit';
 import { colors, fonts } from './theme';
+import { t, turkishCaps } from '@/lib/translate';
 
 /** The web's 32px graph-paper background. */
 function GridBackground() {
@@ -87,7 +88,7 @@ export function AppHeader() {
   const { unread } = useNotifications();
   return (
     <View style={styles.header}>
-      <Pressable accessibilityRole="link" accessibilityLabel="KNO home" onPress={() => router.navigate('/')} style={styles.brand}>
+      <Pressable accessibilityRole="link" accessibilityLabel={t('KNO home')} onPress={() => router.navigate('/')} style={styles.brand}>
         <View style={styles.brandMark}>
           <View style={styles.brandShadow} />
           <View style={styles.brandFace}>
@@ -99,7 +100,7 @@ export function AppHeader() {
         </Text>
       </Pressable>
       <View style={styles.headerEnd}>
-        <View style={[styles.streak, streak.current > 0 && styles.streakOn]} accessibilityLabel={`${streak.current} day streak`}>
+        <View style={[styles.streak, streak.current > 0 && styles.streakOn]} accessibilityLabel={t('{0} day streak', streak.current)}>
           <Text style={[styles.flame, streak.current === 0 && { opacity: 0.35 }]}>🔥</Text>
           <Text style={styles.streakNumber}>{streak.current}</Text>
         </View>
@@ -108,7 +109,7 @@ export function AppHeader() {
             offset={3}
             radius={12}
             onPress={() => router.push('/notifications')}
-            accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+            accessibilityLabel={unread > 0 ? t('Notifications, {0} unread', unread) : t('Notifications')}
             style={styles.bell}
           >
             <Icon name="bell" size={20} />
@@ -120,7 +121,7 @@ export function AppHeader() {
           </PressBlock>
         )}
         {ready && me ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.navigate('/profile')}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Your profile')} onPress={() => router.navigate('/profile')}>
             <Avatar id={me.avatar} size="md" />
           </Pressable>
         ) : (
@@ -132,7 +133,7 @@ export function AppHeader() {
             onPress={() => openSignIn(status === 'signedIn' ? 'profile' : 'signIn')}
             style={styles.signIn}
           >
-            <Text style={styles.signInText}>{status === 'signedIn' ? 'Finish profile' : 'Sign in'}</Text>
+            <Text style={styles.signInText}>{status === 'signedIn' ? t('Finish profile') : t('Sign in')}</Text>
           </PressBlock>
         )}
       </View>
@@ -144,12 +145,12 @@ export function AppHeader() {
 export function BackBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
   return (
     <View style={styles.backBar}>
-      <PressBlock offset={3} radius={12} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} accessibilityLabel="Back" style={styles.backButton}>
+      <PressBlock offset={3} radius={12} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} accessibilityLabel={t('Back')} style={styles.backButton}>
         <Icon name="back" size={20} />
       </PressBlock>
       {title ? (
         <Text style={styles.backTitle} numberOfLines={1}>
-          {title}
+          {turkishCaps(title)}
         </Text>
       ) : (
         <View style={{ flex: 1 }} />

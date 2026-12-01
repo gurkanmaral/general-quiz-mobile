@@ -4,6 +4,7 @@ import { computeStreak } from '@/shared';
 import { ApiProblemError, fetchDailyHistory, mergeDailyHistory, postDailyAnswer } from './api';
 import { readHistory, streakPlays, writeHistory, type DailyHistory, type DailyPlay } from './dailyHistory';
 import { localDateKey } from './knowledge';
+import { t } from '@/lib/translate';
 
 export type RecordOutcome = 'saved' | 'failed';
 
@@ -24,8 +25,8 @@ export type DailyProgress = {
 };
 
 const EMPTY: DailyHistory = { version: 2, plays: {} };
-const LOAD_FAILED = "Couldn't load your Library. Check your connection and try again.";
-const SAVE_FAILED = "Couldn't save your answer. Check your connection and try again.";
+const LOAD_FAILED = t("Couldn't load your Library. Check your connection and try again.");
+const SAVE_FAILED = t("Couldn't save your answer. Check your connection and try again.");
 
 function fromServer(play: ServerPlay): DailyPlay {
   return {

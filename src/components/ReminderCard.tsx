@@ -8,6 +8,7 @@ import { useProgress } from '@/lib/progress';
 import { disableReminder, enableReminder, formatTime, markReminderOffered, reminderOffered, setReminderTime, useReminder } from '@/lib/reminder';
 import { Block, Body, Button, Display, LinkButton, PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 function usePlayedToday(): boolean {
   const { history, today } = useProgress();
@@ -34,10 +35,10 @@ function TimePicker({ hour, minute, onPick }: { hour: number; minute: number; on
     if (event.type === 'set' && date) onPick(date.getHours(), date.getMinutes());
   };
   if (Platform.OS === 'ios') {
-    return <DateTimePicker value={value} mode="time" display="compact" minuteInterval={5} onChange={onChange} accentColor={colors.blue} accessibilityLabel="Reminder time" />;
+    return <DateTimePicker value={value} mode="time" display="compact" minuteInterval={5} onChange={onChange} accentColor={colors.blue} accessibilityLabel={t('Reminder time')} />;
   }
   return (
-    <PressBlock offset={3} radius={11} onPress={() => DateTimePickerAndroid.open({ value, mode: 'time', onChange })} accessibilityLabel={`Reminder time, ${formatTime(hour, minute)}. Change`} style={styles.androidTime}>
+    <PressBlock offset={3} radius={11} onPress={() => DateTimePickerAndroid.open({ value, mode: 'time', onChange })} accessibilityLabel={t('Reminder time, {0}. Change', formatTime(hour, minute))} style={styles.androidTime}>
       <Text style={styles.androidTimeText}>{formatTime(hour, minute)}</Text>
     </PressBlock>
   );
@@ -66,21 +67,21 @@ export function ReminderCard() {
     <Block offset={5} radius={18} color={reminder.enabled ? colors.cream : colors.white} style={styles.card}>
       <View style={styles.row}>
         <View style={styles.text}>
-          <Display style={styles.title}>Daily reminder</Display>
-          <Body style={styles.muted}>{reminder.enabled ? `Every day at ${formatTime(reminder.hour, reminder.minute)}, unless you've already played.` : 'A nudge on your phone when the new question is out.'}</Body>
+          <Display style={styles.title}>{t('Daily reminder')}</Display>
+          <Body style={styles.muted}>{reminder.enabled ? t("Every day at {0}, unless you've already played.", formatTime(reminder.hour, reminder.minute)) : t('A nudge on your phone when the new question is out.')}</Body>
         </View>
-        <Switch value={reminder.enabled} disabled={busy} onValueChange={(next) => void toggle(next)} trackColor={{ true: colors.lime, false: colors.stone }} thumbColor={colors.white} accessibilityLabel="Daily reminder" />
+        <Switch value={reminder.enabled} disabled={busy} onValueChange={(next) => void toggle(next)} trackColor={{ true: colors.lime, false: colors.stone }} thumbColor={colors.white} accessibilityLabel={t('Daily reminder')} />
       </View>
       {reminder.enabled && (
         <View style={styles.timeRow}>
-          <Text style={styles.timeLabel}>Remind me at</Text>
+          <Text style={styles.timeLabel}>{t('Remind me at')}</Text>
           <TimePicker hour={reminder.hour} minute={reminder.minute} onPick={(hour, minute) => void setReminderTime(hour, minute, playedToday)} />
         </View>
       )}
       {blocked && !reminder.enabled && (
         <View style={styles.blocked}>
-          <Body style={styles.blockedText}>Notifications are off for KNO. Turn them on in your phone's Settings to get the reminder.</Body>
-          <LinkButton label="Open Settings" onPress={() => void Linking.openSettings()} />
+          <Body style={styles.blockedText}>{t("Notifications are off for KNO. Turn them on in your phone's Settings to get the reminder.")}</Body>
+          <LinkButton label={t('Open Settings')} onPress={() => void Linking.openSettings()} />
         </View>
       )}
     </Block>
@@ -99,11 +100,11 @@ export function ReminderOffer() {
     <Animated.View entering={FadeInDown.delay(600).springify().damping(15)}>
       <Block offset={6} radius={20} color={colors.sky} style={styles.offer}>
         <Text style={styles.offerEmoji}>🔔</Text>
-        <Display style={styles.offerTitle}>Come back tomorrow?</Display>
-        <Body style={styles.offerText}>Get a reminder when the next question is out. You can change the time in Settings.</Body>
+        <Display style={styles.offerTitle}>{t('Come back tomorrow?')}</Display>
+        <Body style={styles.offerText}>{t('Get a reminder when the next question is out. You can change the time in Settings.')}</Body>
         <View style={styles.offerActions}>
           <Button
-            label={`Remind me at ${time}`}
+            label={t('Remind me at {0}', time)}
             tone="ink"
             busy={busy}
             onPress={async () => {
@@ -115,7 +116,7 @@ export function ReminderOffer() {
             }}
           />
           <LinkButton
-            label="Not now"
+            label={t('Not now')}
             color={colors.ink}
             onPress={() => {
               markReminderOffered();

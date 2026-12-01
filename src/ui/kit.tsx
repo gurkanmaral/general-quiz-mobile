@@ -3,8 +3,9 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type S
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { haptics } from '@/lib/haptics';
-import type { AvatarId } from '@/contracts';
+import type { AvatarId, ContentLanguage } from '@/contracts';
 import { colors, fonts } from './theme';
+import { t, turkishCaps } from '@/lib/translate';
 
 // ---------------------------------------------------------------------------------------------
 // Text
@@ -24,15 +25,19 @@ export function Strong({ style, ...props }: TxtProps) {
 }
 
 /** Small uppercase tracked label (web: dt, legend, eyebrow). */
-export function Label({ style, ...props }: TxtProps) {
-  return <Text {...props} style={[styles.label, style]} />;
+export function Label({ style, children, language, ...props }: TxtProps & { language?: ContentLanguage }) {
+  return (
+    <Text {...props} style={[styles.label, style]}>
+      {turkishCaps(children, language)}
+    </Text>
+  );
 }
 
 /** The yellow sticker above a title (web .knowledge-kicker). */
 export function Kicker({ children, color = colors.yellow }: { children: ReactNode; color?: string }) {
   return (
     <Block offset={3} radius={8} color={color} style={styles.kickerFace}>
-      <Text style={styles.kickerText}>{children}</Text>
+      <Text style={styles.kickerText}>{turkishCaps(children)}</Text>
     </Block>
   );
 }
@@ -216,7 +221,7 @@ export function LinkButton({ label, onPress, color = colors.blue, disabled }: { 
 export function Chip({ label, color = colors.white, dashed = false, textColor = colors.ink, style }: { label: string; color?: string; dashed?: boolean; textColor?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.chip, { backgroundColor: color, borderStyle: dashed ? 'dashed' : 'solid' }, style]}>
-      <Text style={[styles.chipText, { color: textColor }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: textColor }]}>{turkishCaps(label)}</Text>
     </View>
   );
 }
@@ -251,7 +256,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 }
 
 /** Placeholder cards that pulse while content loads (instead of a "Loading…" line). */
-export function Skeleton({ count = 3, height = 120, label = 'Loading' }: { count?: number; height?: number; label?: string }) {
+export function Skeleton({ count = 3, height = 120, label = t('Loading') }: { count?: number; height?: number; label?: string }) {
   const pulse = useSharedValue(0);
   useEffect(() => {
     pulse.value = withRepeat(withTiming(1, { duration: 750 }), -1, true);
@@ -273,14 +278,14 @@ export function Skeleton({ count = 3, height = 120, label = 'Loading' }: { count
 // Avatar
 
 export const AVATARS: Record<AvatarId, { emoji: string; label: string; color: string }> = {
-  owl: { emoji: '🦉', label: 'Story Owl', color: colors.yellow },
-  scout: { emoji: '🧭', label: 'Scout', color: colors.sky },
-  fox: { emoji: '🦊', label: 'Fox', color: colors.coral },
-  robot: { emoji: '🤖', label: 'Robot', color: colors.lime },
-  cat: { emoji: '🐱', label: 'Cat', color: '#ffd8d0' },
-  octopus: { emoji: '🐙', label: 'Octopus', color: '#dbe1ff' },
-  rocket: { emoji: '🚀', label: 'Rocket', color: '#fff0a9' },
-  cactus: { emoji: '🌵', label: 'Cactus', color: '#ecfbc4' },
+  owl: { emoji: '🦉', label: t('Story Owl'), color: colors.yellow },
+  scout: { emoji: '🧭', label: t('Scout'), color: colors.sky },
+  fox: { emoji: '🦊', label: t('Fox'), color: colors.coral },
+  robot: { emoji: '🤖', label: t('Robot'), color: colors.lime },
+  cat: { emoji: '🐱', label: t('Cat'), color: '#ffd8d0' },
+  octopus: { emoji: '🐙', label: t('Octopus'), color: '#dbe1ff' },
+  rocket: { emoji: '🚀', label: t('Rocket'), color: '#fff0a9' },
+  cactus: { emoji: '🌵', label: t('Cactus'), color: '#ecfbc4' },
 };
 
 const AVATAR_SIZES = { sm: 30, md: 42, lg: 56, xl: 84 } as const;

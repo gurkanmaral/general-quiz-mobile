@@ -9,15 +9,16 @@ import { friendLink, nudgeLink, shareText } from '@/lib/share';
 import { BackBar, Screen } from '@/ui/Screen';
 import { Avatar, Block, Body, Button, Chip, Display, ErrorText, Field, Kicker, Note, PageTitle, Skeleton } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: FriendsResponse };
 
 const SEND_ERRORS: Record<string, string> = {
-  'social.playerNotFound': 'No player with that Username.',
-  'social.self': "That's you!",
-  'social.alreadyFriends': "You're already Friends.",
-  'social.profileIncomplete': 'Finish your profile first.',
-  rateLimited: "You've sent a lot of Friend Requests. Try again later.",
+  'social.playerNotFound': t('No player with that Username.'),
+  'social.self': t("That's you!"),
+  'social.alreadyFriends': t("You're already Friends."),
+  'social.profileIncomplete': t('Finish your profile first.'),
+  rateLimited: t("You've sent a lot of Friend Requests. Try again later."),
 };
 
 function RequestRow({ request, incoming, busy, onAccept, onDismiss }: { request: FriendRequest; incoming: boolean; busy: boolean; onAccept: () => void; onDismiss: () => void }) {
@@ -29,11 +30,11 @@ function RequestRow({ request, incoming, busy, onAccept, onDismiss }: { request:
         <Text style={styles.rowUser} numberOfLines={1}>
           {nameWithTitle(name, request.player.title)}
         </Text>
-        <Text style={styles.rowSub}>{incoming ? 'wants to be Friends' : 'Request sent'}</Text>
+        <Text style={styles.rowSub}>{incoming ? t('wants to be Friends') : t('Request sent')}</Text>
       </View>
       <View style={styles.rowActions}>
-        {incoming && <Button size="sm" label="Accept" disabled={busy} onPress={onAccept} accessibilityLabel={`Accept ${name}`} />}
-        <Button size="sm" tone="white" label={incoming ? 'Decline' : 'Cancel'} disabled={busy} onPress={onDismiss} accessibilityLabel={incoming ? `Decline ${name}` : `Cancel request to ${name}`} />
+        {incoming && <Button size="sm" label={t('Accept')} disabled={busy} onPress={onAccept} accessibilityLabel={t('Accept {0}', name)} />}
+        <Button size="sm" tone="white" label={incoming ? t('Decline') : t('Cancel')} disabled={busy} onPress={onDismiss} accessibilityLabel={incoming ? t('Decline {0}', name) : t('Cancel request to {0}', name)} />
       </View>
     </Block>
   );
@@ -41,7 +42,7 @@ function RequestRow({ request, incoming, busy, onAccept, onDismiss }: { request:
 
 function FriendRow({ friend, busy, onRemove, onNudge }: { friend: Friend; busy: boolean; onRemove: () => void; onNudge: () => void }) {
   const askRemove = () =>
-    void confirm({ title: `Remove ${friend.username}?`, message: "You'll stop seeing each other's streaks. You can add them again later.", action: 'Remove Friend' }).then((yes) => {
+    void confirm({ title: t('Remove {0}?', friend.username), message: t("You'll stop seeing each other's streaks. You can add them again later."), action: t('Remove Friend') }).then((yes) => {
       if (yes) onRemove();
     });
   return (
@@ -54,14 +55,14 @@ function FriendRow({ friend, busy, onRemove, onNudge }: { friend: Friend; busy: 
           </Text>
           <View style={styles.status}>
             <Chip label={`⚡ ${friend.streak}`} color={colors.lime} />
-            <Chip label={friend.playedToday ? '✓ Played today' : 'Not yet today'} color={friend.playedToday ? colors.mint : colors.white} dashed={!friend.playedToday} />
+            <Chip label={friend.playedToday ? t('✓ Played today') : t('Not yet today')} color={friend.playedToday ? colors.mint : colors.white} dashed={!friend.playedToday} />
           </View>
         </View>
       </View>
       <View style={styles.friendActions}>
-        {friend.canNudge && <Button size="sm" label="👋 Nudge" disabled={busy} onPress={onNudge} accessibilityLabel={`Nudge ${friend.username}`} />}
-        {!friend.playedToday && friend.nudged && <Chip label="Nudged ✓" color={colors.sky} />}
-        <Button size="sm" tone="white" label="⋯" disabled={busy} onPress={askRemove} accessibilityLabel={`Remove ${friend.username}`} />
+        {friend.canNudge && <Button size="sm" label={t('👋 Nudge')} disabled={busy} onPress={onNudge} accessibilityLabel={t('Nudge {0}', friend.username)} />}
+        {!friend.playedToday && friend.nudged && <Chip label={t('Nudged ✓')} color={colors.sky} />}
+        <Button size="sm" tone="white" label="⋯" disabled={busy} onPress={askRemove} accessibilityLabel={t('Remove {0}', friend.username)} />
       </View>
     </Block>
   );
@@ -107,7 +108,7 @@ export default function FriendsScreen() {
   const submit = async () => {
     const parsed = UsernameSchema.safeParse(username);
     if (!parsed.success) {
-      setNote({ text: parsed.error.issues[0]?.message ?? 'Check the Username.', error: true });
+      setNote({ text: parsed.error.issues[0]?.message ?? t('Check the Username.'), error: true });
       return;
     }
     setBusy(true);
@@ -115,11 +116,11 @@ export default function FriendsScreen() {
     try {
       const result = await sendFriendRequest({ username: parsed.data });
       setUsername('');
-      setNote({ text: result.status === 'friends' ? `You and ${result.player.username} are now Friends.` : `Friend Request sent to ${result.player.username}.`, error: false });
+      setNote({ text: result.status === 'friends' ? t('You and {0} are now Friends.', result.player.username) : t('Friend Request sent to {0}.', result.player.username), error: false });
       reload();
     } catch (caught) {
       const code = caught instanceof ApiProblemError ? caught.code : undefined;
-      setNote({ text: (code && SEND_ERRORS[code]) ?? "Couldn't send the request. Try again.", error: true });
+      setNote({ text: (code && SEND_ERRORS[code]) ?? t("Couldn't send the request. Try again."), error: true });
     } finally {
       setBusy(false);
     }
@@ -130,18 +131,18 @@ export default function FriendsScreen() {
     setNote(null);
     try {
       await nudgeFriend(friend.id, today);
-      setNote({ text: `Nudged ${friend.username}.`, error: false });
+      setNote({ text: t('Nudged {0}.', friend.username), error: false });
     } catch (caught) {
       const code = caught instanceof ApiProblemError ? caught.code : undefined;
       setNote({
         text:
           code === 'social.alreadyPlayed'
-            ? `${friend.username} already played today.`
+            ? t('{0} already played today.', friend.username)
             : code === 'social.alreadyNudged'
-              ? `You already nudged ${friend.username} today.`
+              ? t('You already nudged {0} today.', friend.username)
               : code === 'rateLimited'
-                ? "You've sent a lot of Nudges. Try again later."
-                : "Couldn't nudge. Try again.",
+                ? t("You've sent a lot of Nudges. Try again later.")
+                : t("Couldn't nudge. Try again."),
         error: true,
       });
     } finally {
@@ -153,76 +154,74 @@ export default function FriendsScreen() {
   const share = (which: 'friend' | 'nudge') => {
     if (state.status !== 'ready') return;
     const token = state.data.linkToken;
-    void shareText(which === 'friend' ? `Add me on KNO.: ${friendLink(token)}` : `Today's KNO. question is waiting: ${nudgeLink(token)}`);
+    void shareText(which === 'friend' ? t('Add me on KNO.: {0}', friendLink(token)) : t("Today's KNO. question is waiting: {0}", nudgeLink(token)));
   };
 
   if (!ready) {
     return (
-      <Screen header={<BackBar title="Friends" />}>
-        <Note action={{ label: 'Sign in', onPress: () => requireSignIn('/friends') }}>Sign in to add Friends and see who played today.</Note>
+      <Screen header={<BackBar title={t('Friends')} />}>
+        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn('/friends') }}>{t('Sign in to add Friends and see who played today.')}</Note>
       </Screen>
     );
   }
 
   return (
-    <Screen header={<BackBar title="Friends" />} onRefresh={reload}>
+    <Screen header={<BackBar title={t('Friends')} />} onRefresh={reload}>
       <View style={styles.intro}>
-        <Kicker>Play together</Kicker>
-        <PageTitle>Friends</PageTitle>
-        <Body>See who played today's question, nudge the ones who haven't, and start a quiz night.</Body>
+        <Kicker>{t('Play together')}</Kicker>
+        <PageTitle>{t('Friends')}</PageTitle>
+        <Body>{t("See who played today's question, nudge the ones who haven't, and start a quiz night.")}</Body>
       </View>
       <Block offset={7} radius={22} border={3} style={styles.add}>
-        <Display style={styles.addTitle}>Add a Friend</Display>
-        <Field label="Username" placeholder="Their Username" autoCapitalize="none" autoCorrect={false} returnKeyType="send" value={username} onChangeText={setUsername} onSubmitEditing={() => void submit()} />
-        <Button label="Send request" disabled={busy || !username.trim()} onPress={() => void submit()} />
+        <Display style={styles.addTitle}>{t('Add a Friend')}</Display>
+        <Field label={t('Username')} placeholder={t('Their Username')} autoCapitalize="none" autoCorrect={false} returnKeyType="send" value={username} onChangeText={setUsername} onSubmitEditing={() => void submit()} />
+        <Button label={t('Send request')} disabled={busy || !username.trim()} onPress={() => void submit()} />
         <View style={styles.linkBox}>
-          <Body style={styles.linkText}>Or share your friend link — whoever opens it can add you.</Body>
-          <Button label="Share friend link" tone="white" size="sm" icon="share" disabled={state.status !== 'ready'} onPress={() => share('friend')} />
+          <Body style={styles.linkText}>{t('Or share your friend link — whoever opens it can add you.')}</Body>
+          <Button label={t('Share friend link')} tone="white" size="sm" icon="share" disabled={state.status !== 'ready'} onPress={() => share('friend')} />
         </View>
         <View style={styles.linkBox}>
-          <Body style={styles.linkText}>Nudge anyone, anywhere: your Nudge Link opens today's question and says it's from you.</Body>
-          <Button label="Share Nudge Link" tone="white" size="sm" icon="share" disabled={state.status !== 'ready'} onPress={() => share('nudge')} />
+          <Body style={styles.linkText}>{t("Nudge anyone, anywhere: your Nudge Link opens today's question and says it's from you.")}</Body>
+          <Button label={t('Share Nudge Link')} tone="white" size="sm" icon="share" disabled={state.status !== 'ready'} onPress={() => share('nudge')} />
         </View>
         {note && (note.error ? <ErrorText>{note.text}</ErrorText> : <Note tone="success">{note.text}</Note>)}
       </Block>
-      {state.status === 'loading' && <Skeleton count={3} height={110} label="Loading your Friends" />}
+      {state.status === 'loading' && <Skeleton count={3} height={110} label={t('Loading your Friends')} />}
       {state.status === 'error' && (
-        <Note tone="error" action={{ label: 'Try again', onPress: reload }}>
-          Couldn't load your Friends.
-        </Note>
+        <Note tone="error" action={{ label: t('Try again'), onPress: reload }}>{t("Couldn't load your Friends.")}</Note>
       )}
       {state.status === 'ready' && (
         <>
           {state.data.incoming.length > 0 && (
             <View style={styles.section}>
-              <Display style={styles.sectionTitle}>Friend Requests</Display>
+              <Display style={styles.sectionTitle}>{t('Friend Requests')}</Display>
               {state.data.incoming.map((request) => (
                 <RequestRow
                   key={request.id}
                   request={request}
                   incoming
                   busy={busy}
-                  onAccept={() => void act(() => acceptFriendRequest(request.id), "Couldn't accept. Try again.")}
-                  onDismiss={() => void act(() => dismissFriendRequest(request.id), "Couldn't decline. Try again.")}
+                  onAccept={() => void act(() => acceptFriendRequest(request.id), t("Couldn't accept. Try again."))}
+                  onDismiss={() => void act(() => dismissFriendRequest(request.id), t("Couldn't decline. Try again."))}
                 />
               ))}
             </View>
           )}
           <View style={styles.section}>
-            <Display style={styles.sectionTitle}>Your Friends</Display>
+            <Display style={styles.sectionTitle}>{t('Your Friends')}</Display>
             {state.data.friends.length === 0 ? (
-              <Note>No Friends yet. Add someone by Username or share your link.</Note>
+              <Note>{t('No Friends yet. Add someone by Username or share your link.')}</Note>
             ) : (
               state.data.friends.map((friend) => (
-                <FriendRow key={friend.id} friend={friend} busy={busy} onNudge={() => void nudge(friend)} onRemove={() => void act(() => removeFriend(friend.id), "Couldn't remove. Try again.")} />
+                <FriendRow key={friend.id} friend={friend} busy={busy} onNudge={() => void nudge(friend)} onRemove={() => void act(() => removeFriend(friend.id), t("Couldn't remove. Try again."))} />
               ))
             )}
           </View>
           {state.data.outgoing.length > 0 && (
             <View style={styles.section}>
-              <Display style={styles.sectionTitle}>Sent requests</Display>
+              <Display style={styles.sectionTitle}>{t('Sent requests')}</Display>
               {state.data.outgoing.map((request) => (
-                <RequestRow key={request.id} request={request} incoming={false} busy={busy} onAccept={() => {}} onDismiss={() => void act(() => dismissFriendRequest(request.id), "Couldn't cancel. Try again.")} />
+                <RequestRow key={request.id} request={request} incoming={false} busy={busy} onAccept={() => {}} onDismiss={() => void act(() => dismissFriendRequest(request.id), t("Couldn't cancel. Try again."))} />
               ))}
             </View>
           )}

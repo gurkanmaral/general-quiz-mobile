@@ -1,8 +1,9 @@
 import { router, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { localize, type MeResponse } from '@/contracts';
+import type { MeResponse } from '@/contracts';
 import { deleteAccount as apiDeleteAccount, fetchMe, signOut as apiSignOut } from './api';
 import { loadToken } from './session';
+import { localize, t } from '@/lib/translate';
 
 /** `unavailable`: the API could not be reached; the app behaves as signed out (NFR-4). */
 export type AccountStatus = 'loading' | 'signedOut' | 'signedIn' | 'unavailable';
@@ -90,7 +91,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const deleteAccount = useCallback(async () => {
     await apiDeleteAccount();
     apply(null);
-    setBanner('Your account and everything in it were deleted.');
+    setBanner(t('Your account and everything in it were deleted.'));
     router.replace('/');
   }, [apply]);
 

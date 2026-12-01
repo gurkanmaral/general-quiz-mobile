@@ -2,16 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FlipInXUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
-import {
-  LOBBY_COMMANDS,
-  LOBBY_MAX_PLAYERS,
-  LOBBY_QUESTION_COUNT,
-  LOBBY_TIME_LIMIT_S,
-  localize,
-  type Friend,
-  type LobbyState,
-  type QuizSummary,
-} from '@/contracts';
+import { LOBBY_COMMANDS, LOBBY_MAX_PLAYERS, LOBBY_QUESTION_COUNT, LOBBY_TIME_LIMIT_S, type Friend, type LobbyState, type QuizSummary } from '@/contracts';
 import { nameWithTitle, useAccount } from '@/lib/account';
 import { fetchFriends, fetchQuizzes, inviteToLobby } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -20,6 +11,7 @@ import { copyText, lobbyLink, shareText } from '@/lib/share';
 import { Avatar, Block, Body, Button, Chip, Display, Icon, Kicker, Label, LinkButton, PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
 import type { Send } from './useLobby';
+import { localize, t, turkishCaps } from '@/lib/translate';
 
 /** The green Live dot pulses like the web's. */
 function LivePill() {
@@ -34,7 +26,7 @@ function LivePill() {
         <Animated.View style={[styles.liveRing, ring]} />
         <View style={styles.liveDot} />
       </View>
-      <Text style={styles.liveText}>Live</Text>
+      <Text style={styles.liveText}>{turkishCaps(t('Live'))}</Text>
     </View>
   );
 }
@@ -42,7 +34,7 @@ function LivePill() {
 /** The Lobby Code as big letter tiles that flip in one by one. */
 function CodeTiles({ code }: { code: string }) {
   return (
-    <View style={styles.tiles} accessible accessibilityLabel={`Join code ${code.split('').join(' ')}`}>
+    <View style={styles.tiles} accessible accessibilityLabel={t('Join code {0}', code.split('').join(' '))}>
       {[...code].map((char, index) => (
         <Animated.View key={`${index}-${char}`} entering={FlipInXUp.delay(index * 70).springify().damping(12)} style={styles.tile}>
           <Text style={styles.tileText}>{char}</Text>
@@ -99,16 +91,16 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
     return (
       <View style={styles.settings}>
         <View style={[styles.settingTile, styles.quizTile]}>
-          <Label>Quiz</Label>
+          <Label>{t('Quiz')}</Label>
           <Display style={styles.settingValue}>{localize(state.quiz.title)}</Display>
         </View>
         <View style={styles.settingRow}>
           <View style={[styles.settingTile, styles.half]}>
-            <Label>Questions</Label>
+            <Label>{t('Questions')}</Label>
             <Display style={styles.settingValue}>{state.settings.questionCount}</Display>
           </View>
           <View style={[styles.settingTile, styles.half]}>
-            <Label>Time</Label>
+            <Label>{t('Time')}</Label>
             <Display style={styles.settingValue}>{state.settings.timeLimitS} s</Display>
           </View>
         </View>
@@ -118,20 +110,20 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
   return (
     <View style={styles.settings}>
       <View style={[styles.settingTile, styles.quizTile]}>
-        <Label>Quiz</Label>
-        <PressBlock offset={3} radius={11} onPress={() => setPicking(true)} accessibilityLabel={`Quiz: ${localize(state.quiz.title)}. Change`} style={styles.quizPicker}>
+        <Label>{t('Quiz')}</Label>
+        <PressBlock offset={3} radius={11} onPress={() => setPicking(true)} accessibilityLabel={t('Quiz: {0}. Change', localize(state.quiz.title))} style={styles.quizPicker}>
           <Text style={styles.quizPickerText} numberOfLines={1}>
             {localize(state.quiz.title)}
           </Text>
-          <Text style={styles.quizPickerChevron}>Change</Text>
+          <Text style={styles.quizPickerChevron}>{t('Change')}</Text>
         </PressBlock>
         {/* A native sheet, like any phone picker. */}
         <Modal visible={picking} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPicking(false)}>
           <View style={styles.sheet}>
             <View style={styles.grabber} />
             <View style={styles.sheetHead}>
-              <Display style={styles.sheetTitle}>Pick a quiz</Display>
-              <PressBlock offset={3} radius={12} onPress={() => setPicking(false)} accessibilityLabel="Close" style={styles.sheetClose}>
+              <Display style={styles.sheetTitle}>{t('Pick a quiz')}</Display>
+              <PressBlock offset={3} radius={12} onPress={() => setPicking(false)} accessibilityLabel={t('Close')} style={styles.sheetClose}>
                 <Icon name="close" size={18} />
               </PressBlock>
             </View>
@@ -156,7 +148,7 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
                     <View style={styles.quizOptionBody}>
                       <Text style={styles.quizOptionText}>{localize(quiz.title)}</Text>
                       <Text style={styles.quizOptionMeta}>
-                        {quiz.category} · {quiz.questionCount} questions
+                        {t('{0} · {1} questions', t(quiz.category), quiz.questionCount)}
                       </Text>
                     </View>
                     {on && <Icon name="check" size={20} />}
@@ -168,10 +160,10 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
         </Modal>
       </View>
       <View style={styles.settingTile}>
-        <Segmented label="Questions" values={counts} current={state.settings.questionCount} format={String} onPick={(questionCount) => void send(LOBBY_COMMANDS.settings, { questionCount })} />
+        <Segmented label={t('Questions')} values={counts} current={state.settings.questionCount} format={String} onPick={(questionCount) => void send(LOBBY_COMMANDS.settings, { questionCount })} />
       </View>
       <View style={styles.settingTile}>
-        <Segmented label="Time per question" values={times} current={state.settings.timeLimitS} format={(s) => `${s}s`} onPick={(timeLimitS) => void send(LOBBY_COMMANDS.settings, { timeLimitS })} />
+        <Segmented label={t('Time per question')} values={times} current={state.settings.timeLimitS} format={(s) => t('{0}s', s)} onPick={(timeLimitS) => void send(LOBBY_COMMANDS.settings, { timeLimitS })} />
       </View>
     </View>
   );
@@ -182,7 +174,7 @@ const OPEN_SEATS = 2;
 function PlayerSeats({ state, isHost, send }: { state: LobbyState; isHost: boolean; send: Send }) {
   const openSeats = Math.max(0, Math.min(OPEN_SEATS, LOBBY_MAX_PLAYERS - state.players.length));
   return (
-    <View style={styles.seats} accessibilityLabel="Players">
+    <View style={styles.seats} accessibilityLabel={t('Players')}>
       {state.players.map((player) => {
         const host = player.id === state.hostId;
         const me = player.id === state.me;
@@ -198,19 +190,19 @@ function PlayerSeats({ state, isHost, send }: { state: LobbyState; isHost: boole
                   {nameWithTitle(player.username, player.title)}
                 </Display>
                 <View style={styles.tags}>
-                  {host && <Chip label="Host" color={colors.yellow} />}
-                  {me && <Chip label="You" color={colors.sky} />}
-                  {!player.connected && <Chip label="Reconnecting…" dashed />}
+                  {host && <Chip label={t('Host')} color={colors.yellow} />}
+                  {me && <Chip label={t('You')} color={colors.sky} />}
+                  {!player.connected && <Chip label={t('Reconnecting…')} dashed />}
                 </View>
               </View>
               {isHost && !me && (
                 <Pressable
                   onPress={() =>
-                    void confirm({ title: `Remove ${player.username}?`, message: 'They can rejoin with the link.', action: 'Remove' }).then((yes) => {
+                    void confirm({ title: t('Remove {0}?', player.username), message: t('They can rejoin with the link.'), action: t('Remove') }).then((yes) => {
                       if (yes) void send(LOBBY_COMMANDS.kick, { userId: player.id });
                     })
                   }
-                  accessibilityRole="button" accessibilityLabel={`Remove ${player.username}`} hitSlop={8} style={styles.kick}>
+                  accessibilityRole="button" accessibilityLabel={t('Remove {0}', player.username)} hitSlop={8} style={styles.kick}>
                   <Text style={styles.kickText}>×</Text>
                 </Pressable>
               )}
@@ -224,8 +216,8 @@ function PlayerSeats({ state, isHost, send }: { state: LobbyState; isHost: boole
             <Text style={styles.openPlus}>+</Text>
           </View>
           <View style={styles.seatName}>
-            <Text style={styles.openTitle}>Open seat</Text>
-            <Text style={styles.openText}>Waiting for a player…</Text>
+            <Text style={styles.openTitle}>{t('Open seat')}</Text>
+            <Text style={styles.openText}>{t('Waiting for a player…')}</Text>
           </View>
         </View>
       ))}
@@ -255,20 +247,20 @@ function InviteFriends({ state }: { state: LobbyState }) {
   };
   return (
     <Block offset={7} radius={22} border={3} style={styles.invite}>
-      <Display style={styles.inviteTitle}>Invite Friends</Display>
-      <Body style={styles.inviteLead}>They get a notification and can jump straight in.</Body>
+      <Display style={styles.inviteTitle}>{t('Invite Friends')}</Display>
+      <Body style={styles.inviteLead}>{t('They get a notification and can jump straight in.')}</Body>
       {friends === null ? (
-        <Body style={styles.inviteLead}>Loading…</Body>
+        <Body style={styles.inviteLead}>{t('Loading…')}</Body>
       ) : candidates.length === 0 ? (
         <View style={styles.inviteEmpty}>
           <Text style={styles.inviteEmoji}>{friends.length === 0 ? '👋' : '🎉'}</Text>
           {friends.length === 0 ? (
             <>
-              <Body style={styles.center}>No Friends yet. Add Friends to invite them here, or share the Lobby link.</Body>
-              <LinkButton label="Add Friends" onPress={() => router.push('/friends')} />
+              <Body style={styles.center}>{t('No Friends yet. Add Friends to invite them here, or share the Lobby link.')}</Body>
+              <LinkButton label={t('Add Friends')} onPress={() => router.push('/friends')} />
             </>
           ) : (
-            <Body style={styles.center}>All your Friends are already here.</Body>
+            <Body style={styles.center}>{t('All your Friends are already here.')}</Body>
           )}
         </View>
       ) : (
@@ -280,13 +272,13 @@ function InviteFriends({ state }: { state: LobbyState }) {
                 <Text style={styles.inviteUser} numberOfLines={1}>
                   {friend.username}
                 </Text>
-                <Text style={styles.inviteSub}>{friend.streak > 0 ? `🔥 ${friend.streak}-day streak` : friend.playedToday ? 'Played today' : 'Ready for a game'}</Text>
+                <Text style={styles.inviteSub}>{friend.streak > 0 ? t('🔥 {0}-day streak', friend.streak) : friend.playedToday ? t('Played today') : t('Ready for a game')}</Text>
               </View>
               <Button
                 size="sm"
                 tone={sent[friend.id] === 'sent' ? 'lime' : 'yellow'}
-                label={sent[friend.id] === 'sent' ? 'Invited ✓' : sent[friend.id] === 'failed' ? 'Retry' : 'Invite'}
-                accessibilityLabel={`Invite ${friend.username}`}
+                label={sent[friend.id] === 'sent' ? t('Invited ✓') : sent[friend.id] === 'failed' ? t('Retry') : t('Invite')}
+                accessibilityLabel={t('Invite {0}', friend.username)}
                 disabled={sent[friend.id] === 'sent'}
                 onPress={() => void invite(friend)}
               />
@@ -302,21 +294,21 @@ function InviteFriends({ state }: { state: LobbyState }) {
 export function WaitingActions({ state, send }: { state: LobbyState; send: Send }) {
   const isHost = state.hostId === state.me;
   const ready = state.players.filter((player) => player.connected).length;
-  const hostName = state.players.find((player) => player.id === state.hostId)?.username ?? 'the Host';
+  const hostName = state.players.find((player) => player.id === state.hostId)?.username ?? t('the Host');
   if (!isHost) {
     return (
       <View style={styles.waiting}>
-        <Text style={styles.waitingText}>Waiting for {hostName} to start…</Text>
+        <Text style={styles.waitingText}>{t('Waiting for {0} to start…', hostName)}</Text>
       </View>
     );
   }
   return (
     <>
-      <PressBlock offset={6} radius={16} border={3} color={colors.lime} haptic="press" onPress={() => void send(LOBBY_COMMANDS.start)} accessibilityLabel="Start game" style={styles.start}>
-        <Text style={styles.startText}>Start game</Text>
+      <PressBlock offset={6} radius={16} border={3} color={colors.lime} haptic="press" onPress={() => void send(LOBBY_COMMANDS.start)} accessibilityLabel={t('Start game')} style={styles.start}>
+        <Text style={styles.startText}>{t('Start game')}</Text>
         <Text style={styles.startArrow}>▶</Text>
       </PressBlock>
-      <Text style={styles.ready}>{ready <= 1 ? 'You can start alone, or invite friends first.' : `${ready} players ready`}</Text>
+      <Text style={styles.ready}>{ready <= 1 ? t('You can start alone, or invite friends first.') : t('{0} players ready', ready)}</Text>
     </>
   );
 }
@@ -329,7 +321,7 @@ export function WaitingRoom({ state, send }: { state: LobbyState; send: Send }) 
 
   const share = async () => {
     const link = lobbyLink(state.code);
-    const shared = await shareText(`Join my KNO. quiz: ${localize(state.quiz.title)}\n${link}`);
+    const shared = await shareText(t('Join my KNO. quiz: {0}\n{1}', localize(state.quiz.title), link));
     if (!shared) setCopied(await copyText(link));
   };
   const copy = async () => {
@@ -340,28 +332,28 @@ export function WaitingRoom({ state, send }: { state: LobbyState; send: Send }) 
     <View style={styles.root}>
       <Block offset={8} radius={26} border={3} style={styles.room}>
         <View style={styles.top}>
-          <Kicker>Waiting room</Kicker>
+          <Kicker>{t('Waiting room')}</Kicker>
           <LivePill />
         </View>
         <Display style={styles.h1}>{localize(state.quiz.title)}</Display>
 
         <Block offset={6} radius={20} border={3} color={colors.yellow} style={styles.ticket}>
           <View style={styles.ticketCode}>
-            <Label>Join code</Label>
+            <Label>{t('Join code')}</Label>
             <CodeTiles code={state.code} />
           </View>
           <View style={styles.ticketShare}>
-            <Button label="Share invite" tone="ink" icon="share" onPress={() => void share()} />
-            <LinkButton label={copied === null ? 'Copy link' : copied ? 'Link copied ✓' : 'Copy failed'} color={colors.ink} onPress={() => void copy()} />
-            <Text style={styles.ticketHint}>Anyone with the link can join until the game starts.</Text>
+            <Button label={t('Share invite')} tone="ink" icon="share" onPress={() => void share()} />
+            <LinkButton label={copied === null ? t('Copy link') : copied ? t('Link copied ✓') : t('Copy failed')} color={colors.ink} onPress={() => void copy()} />
+            <Text style={styles.ticketHint}>{t('Anyone with the link can join until the game starts.')}</Text>
           </View>
         </Block>
 
-        <Display style={styles.section}>Game settings</Display>
+        <Display style={styles.section}>{t('Game settings')}</Display>
         <Settings state={state} isHost={isHost} send={send} />
 
         <View style={styles.sectionRow}>
-          <Display style={styles.section}>Players</Display>
+          <Display style={styles.section}>{t('Players')}</Display>
           <View style={styles.count}>
             <Text style={styles.countText}>
               {state.players.length}/{LOBBY_MAX_PLAYERS}

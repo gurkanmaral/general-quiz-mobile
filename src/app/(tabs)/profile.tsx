@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { localize, type ProfileAward, type ProfileResponse } from '@/contracts';
+import type { ProfileAward, ProfileResponse } from '@/contracts';
 import { useAccount } from '@/lib/account';
 import { equipTitle, fetchProfile } from '@/lib/api';
 import { useNotifications } from '@/lib/notifications';
@@ -10,6 +10,7 @@ import { rarityText } from '@/components/Unlocks';
 import { AppHeader, Screen } from '@/ui/Screen';
 import { Avatar, Block, Body, Button, Display, Icon, Kicker, Label, LinkButton, Note, PageTitle, PressBlock, Skeleton } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { localize, serverText, t, tx } from '@/lib/translate';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; profile: ProfileResponse };
 
@@ -19,17 +20,17 @@ function AwardCard({ award, equipped, busy, onEquip }: { award: ProfileAward; eq
   return (
     <Block offset={award.earned ? 4 : 0} radius={16} dashed={!award.earned} color={bg} style={[styles.award, !award.earned && styles.awardLocked]}>
       <Text style={[styles.awardIcon, !award.earned && styles.locked]}>{award.icon}</Text>
-      <View style={styles.awardBody} accessible accessibilityLabel={`${name} (${award.kind === 'badge' ? 'Badge' : 'Title'}${award.earned ? '' : ', not earned yet'})`}>
-        <Label>{award.kind === 'badge' ? 'Badge' : 'Title'}</Label>
+      <View style={styles.awardBody} accessible accessibilityLabel={`${name} (${award.kind === 'badge' ? t('Badge') : t('Title')}${award.earned ? '' : t(', not earned yet')})`}>
+        <Label>{award.kind === 'badge' ? t('Badge') : t('Title')}</Label>
         <Display style={styles.awardName}>{name}</Display>
-        <Body style={styles.awardText}>{award.earned ? localize(award.description) : award.howToEarn}</Body>
+        <Body style={styles.awardText}>{award.earned ? localize(award.description) : serverText(award.howToEarn ?? '')}</Body>
         <Text style={styles.rarity}>{rarityText(award.rarity)}</Text>
         {award.kind === 'title' && award.earned && (
           <Button
             size="sm"
             tone={equipped ? 'lime' : 'white'}
-            label={equipped ? 'Equipped ✓' : 'Equip'}
-            accessibilityLabel={equipped ? `Unequip ${name}` : `Equip ${name}`}
+            label={equipped ? t('Equipped ✓') : t('Equip')}
+            accessibilityLabel={equipped ? t('Unequip {0}', name) : t('Equip {0}', name)}
             disabled={busy}
             onPress={() => onEquip(equipped ? null : award.slug)}
             style={styles.equip}
@@ -42,7 +43,7 @@ function AwardCard({ award, equipped, busy, onEquip }: { award: ProfileAward; eq
 
 function MenuLink({ label, detail, href, badge }: { label: string; detail: string; href: Href; badge?: number }) {
   return (
-    <PressBlock offset={4} down={false} radius={14} onPress={() => router.push(href)} accessibilityRole="link" accessibilityLabel={badge ? `${label}, ${badge} unread` : label} style={styles.menu}>
+    <PressBlock offset={4} down={false} radius={14} onPress={() => router.push(href)} accessibilityRole="link" accessibilityLabel={badge ? t('{0}, {1} unread', label, badge) : label} style={styles.menu}>
       <View style={styles.menuBody}>
         <Display style={styles.menuLabel}>{label}</Display>
         <Body style={styles.menuDetail}>{detail}</Body>
@@ -90,7 +91,7 @@ export default function ProfileScreen() {
       setState({ status: 'ready', profile: { ...state.profile, title } });
       void refresh();
     } catch {
-      setError("Couldn't change your Title. Try again.");
+      setError(t("Couldn't change your Title. Try again."));
     } finally {
       setBusy(false);
     }
@@ -100,16 +101,16 @@ export default function ProfileScreen() {
     return (
       <Screen header={<AppHeader />}>
         <View style={styles.intro}>
-          <Kicker>Your profile</Kicker>
-          <PageTitle>Profile</PageTitle>
+          <Kicker>{t('Your profile')}</Kicker>
+          <PageTitle>{t('Profile')}</PageTitle>
         </View>
         <Block offset={8} radius={24} border={3} color={colors.yellow} style={styles.signedOut}>
           <Text style={styles.bigEmoji}>🦉</Text>
-          <Display style={styles.signedOutTitle}>Keep your streak everywhere.</Display>
-          <Body>Sign in to save your Library, play quizzes, earn badges and titles, and add Friends.</Body>
-          <Button label={status === 'signedIn' ? 'Finish your profile' : 'Sign in or create an account'} tone="ink" size="lg" disabled={status === 'loading'} onPress={() => openSignIn(status === 'signedIn' ? 'profile' : 'signIn', '/profile')} />
+          <Display style={styles.signedOutTitle}>{t('Keep your streak everywhere.')}</Display>
+          <Body>{t('Sign in to save your Library, play quizzes, earn badges and titles, and add Friends.')}</Body>
+          <Button label={status === 'signedIn' ? t('Finish your profile') : t('Sign in or create an account')} tone="ink" size="lg" disabled={status === 'loading'} onPress={() => openSignIn(status === 'signedIn' ? 'profile' : 'signIn', '/profile')} />
         </Block>
-        <MenuLink label="Daily reminder" detail="Get a nudge when the new question is out" href="/settings" />
+        <MenuLink label={t('Daily reminder')} detail={t('Get a nudge when the new question is out')} href="/settings" />
         <LinkButton label="Privacy · Gizlilik" color={colors.ink} onPress={() => router.push('/privacy')} />
       </Screen>
     );
@@ -117,11 +118,9 @@ export default function ProfileScreen() {
 
   return (
     <Screen header={<AppHeader />} onRefresh={retry}>
-      {state.status === 'loading' && <Skeleton count={3} height={110} label="Loading your profile" />}
+      {state.status === 'loading' && <Skeleton count={3} height={110} label={t('Loading your profile')} />}
       {state.status === 'error' && (
-        <Note tone="error" action={{ label: 'Try again', onPress: retry }}>
-          Couldn't load your profile.
-        </Note>
+        <Note tone="error" action={{ label: t('Try again'), onPress: retry }}>{t("Couldn't load your profile.")}</Note>
       )}
       {state.status === 'ready' && (
         <>
@@ -130,7 +129,7 @@ export default function ProfileScreen() {
               <Avatar id={state.profile.avatar} size="xl" />
             </View>
             <View style={styles.headName}>
-              <Kicker>Your profile</Kicker>
+              <Kicker>{t('Your profile')}</Kicker>
               <Display style={styles.name}>
                 {state.profile.username}
                 {state.profile.title && <Text style={styles.title}> · {localize(state.profile.title.name)}</Text>}
@@ -139,10 +138,10 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.stats}>
             {[
-              { label: 'Streak', value: `🔥 ${state.profile.streak.current}`, color: colors.cream },
-              { label: 'Best', value: String(state.profile.streak.best), color: colors.sky },
+              { label: t('Streak'), value: `🔥 ${state.profile.streak.current}`, color: colors.cream },
+              { label: t('Best'), value: String(state.profile.streak.best), color: colors.sky },
               {
-                label: 'Collected',
+                label: t('Collected'),
                 value: `${state.profile.quizzes.flatMap((quiz) => quiz.awards).filter((award) => award.earned).length}/${state.profile.quizzes.flatMap((quiz) => quiz.awards).length}`,
                 color: colors.mint,
               },
@@ -154,24 +153,22 @@ export default function ProfileScreen() {
             ))}
           </View>
           <View style={styles.menuList}>
-            <MenuLink label="Friends" detail="Who played today, nudges and requests" href="/friends" />
-            <MenuLink label="Notifications" detail="Requests, nudges and Lobby invites" href="/notifications" badge={unread} />
-            <MenuLink label="Settings" detail="Daily reminder, account, nudges, sign out" href="/settings" />
+            <MenuLink label={t('Friends')} detail={t('Who played today, nudges and requests')} href="/friends" />
+            <MenuLink label={t('Notifications')} detail={t('Requests, nudges and Lobby invites')} href="/notifications" badge={unread} />
+            <MenuLink label={t('Settings')} detail={t('Daily reminder, account, nudges, sign out')} href="/settings" />
           </View>
           <View style={styles.equipInfo}>
             <Body style={styles.equipText}>
               {state.profile.title ? (
-                <>
-                  Showing <Text style={styles.bold}>{localize(state.profile.title.name)}</Text> next to your name.
-                </>
+                tx('Showing {0} next to your name.', <Text style={styles.bold}>{localize(state.profile.title.name)}</Text>)
               ) : (
-                'No Title equipped. Unlock one in a quiz, then equip it here.'
+                t('No Title equipped. Unlock one in a quiz, then equip it here.')
               )}
             </Body>
-            {state.profile.title && <LinkButton label="Show no Title" disabled={busy} onPress={() => void onEquip(null)} />}
+            {state.profile.title && <LinkButton label={t('Show no Title')} disabled={busy} onPress={() => void onEquip(null)} />}
           </View>
           {error && <Note tone="error">{error}</Note>}
-          {state.profile.quizzes.length === 0 && <Note>Play a quiz to start your collection.</Note>}
+          {state.profile.quizzes.length === 0 && <Note>{t('Play a quiz to start your collection.')}</Note>}
           {state.profile.quizzes.map((quiz) => (
             <View key={quiz.slug} style={styles.collection}>
               <Display style={styles.collectionTitle}>{localize(quiz.title)}</Display>

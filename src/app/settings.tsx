@@ -9,6 +9,7 @@ import { ReminderCard } from '@/components/ReminderCard';
 import { BackBar, Screen } from '@/ui/Screen';
 import { Avatar, Block, Body, Button, Display, ErrorText, Field, Kicker, LinkButton, Note, PageTitle } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 /** Receiving Nudges from Friends can be turned off (FR-24). */
 function NudgeSetting() {
@@ -39,12 +40,12 @@ function NudgeSetting() {
     <Block offset={5} radius={18} style={styles.card}>
       <View style={styles.toggleRow}>
         <View style={styles.toggleText}>
-          <Display style={styles.toggleTitle}>Receive Nudges</Display>
-          <Body style={styles.muted}>Friends can remind you when you haven't played today. No emails, ever.</Body>
+          <Display style={styles.toggleTitle}>{t('Receive Nudges')}</Display>
+          <Body style={styles.muted}>{t("Friends can remind you when you haven't played today. No emails, ever.")}</Body>
         </View>
-        <Switch value={value ?? false} disabled={value === null} onValueChange={(next) => void toggle(next)} trackColor={{ true: colors.lime, false: colors.stone }} thumbColor={colors.white} accessibilityLabel="Receive Nudges" />
+        <Switch value={value ?? false} disabled={value === null} onValueChange={(next) => void toggle(next)} trackColor={{ true: colors.lime, false: colors.stone }} thumbColor={colors.white} accessibilityLabel={t('Receive Nudges')} />
       </View>
-      {error && <ErrorText>Couldn't save this setting. Try again.</ErrorText>}
+      {error && <ErrorText>{t("Couldn't save this setting. Try again.")}</ErrorText>}
     </Block>
   );
 }
@@ -64,23 +65,23 @@ function DeleteAccount() {
       await deleteAccount();
     } catch {
       setBusy(false);
-      setError("Couldn't delete your account right now. Nothing was deleted — try again.");
+      setError(t("Couldn't delete your account right now. Nothing was deleted — try again."));
     }
   };
   return (
     <Block offset={5} radius={18} color={colors.blush} style={styles.card}>
-      <Display style={styles.toggleTitle}>Delete account</Display>
-      <Body>Deletes your account, Username, Streak and Library for good. This cannot be undone.</Body>
+      <Display style={styles.toggleTitle}>{t('Delete account')}</Display>
+      <Body>{t('Deletes your account, Username, Streak and Library for good. This cannot be undone.')}</Body>
       {!open ? (
-        <Button label="Delete account…" tone="coral" onPress={() => setOpen(true)} />
+        <Button label={t('Delete account…')} tone="coral" onPress={() => setOpen(true)} />
       ) : (
         <View style={styles.form}>
-          <Field label={`Type ${DELETE_ACCOUNT_CONFIRMATION} to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
+          <Field label={t('Type {0} to confirm', DELETE_ACCOUNT_CONFIRMATION)} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
           {error ? <ErrorText>{error}</ErrorText> : null}
           <View style={styles.row}>
-            <Button label={busy ? 'Deleting…' : 'Delete my account'} tone="coral" busy={busy} disabled={!confirmed} onPress={() => void submit()} />
+            <Button label={busy ? t('Deleting…') : t('Delete my account')} tone="coral" busy={busy} disabled={!confirmed} onPress={() => void submit()} />
             <LinkButton
-              label="Cancel"
+              label={t('Cancel')}
               onPress={() => {
                 setOpen(false);
                 setTyped('');
@@ -99,21 +100,21 @@ export default function SettingsScreen() {
   const { me, ready, signOut, openSignIn, requireSignIn } = useAccount();
   if (!ready || !me) {
     return (
-      <Screen header={<BackBar title="Settings" />}>
+      <Screen header={<BackBar title={t('Settings')} />}>
         <View style={styles.intro}>
-          <Kicker>On this phone</Kicker>
-          <PageTitle>Settings</PageTitle>
+          <Kicker>{t('On this phone')}</Kicker>
+          <PageTitle>{t('Settings')}</PageTitle>
         </View>
         <ReminderCard />
-        <Note action={{ label: 'Sign in', onPress: () => requireSignIn('/settings') }}>Sign in to change your account, Friends and Nudges.</Note>
+        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn('/settings') }}>{t('Sign in to change your account, Friends and Nudges.')}</Note>
       </Screen>
     );
   }
   return (
-    <Screen header={<BackBar title="Settings" />}>
+    <Screen header={<BackBar title={t('Settings')} />}>
       <View style={styles.intro}>
-        <Kicker>Your account</Kicker>
-        <PageTitle>Settings</PageTitle>
+        <Kicker>{t('Your account')}</Kicker>
+        <PageTitle>{t('Settings')}</PageTitle>
       </View>
       <Block offset={7} radius={22} border={3} style={styles.account}>
         <Avatar id={me.avatar} size="lg" />
@@ -123,12 +124,12 @@ export default function SettingsScreen() {
         </View>
       </Block>
       <View style={styles.actions}>
-        <Button label="Change Username or avatar" tone="white" onPress={() => openSignIn('profile', '/settings')} />
+        <Button label={t('Change Username or avatar')} tone="white" onPress={() => openSignIn('profile', '/settings')} />
         <Button
-          label="Sign out"
+          label={t('Sign out')}
           tone="white"
           onPress={() =>
-            void confirm({ title: 'Sign out?', message: 'Your Streak and Library stay saved on your account.', action: 'Sign out' }).then((yes) => {
+            void confirm({ title: t('Sign out?'), message: t('Your Streak and Library stay saved on your account.'), action: t('Sign out') }).then((yes) => {
               if (!yes) return;
               void signOut();
               router.navigate('/');

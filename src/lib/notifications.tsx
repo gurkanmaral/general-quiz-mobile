@@ -1,16 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import {
-  NOTIFICATION_EVENT,
-  NOTIFICATIONS_NAMESPACE,
-  NotificationEventSchema,
-  UNREAD_EVENT,
-  UnreadEventSchema,
-  localize,
-  type Notification,
-} from '@/contracts';
+import { NOTIFICATION_EVENT, NOTIFICATIONS_NAMESPACE, NotificationEventSchema, UNREAD_EVENT, UnreadEventSchema, type Notification } from '@/contracts';
 import { useAccount } from './account';
 import { fetchNotifications, markNotificationsRead } from './api';
 import { openSocket } from './realtime';
+import { localize, t } from '@/lib/translate';
 
 type NotificationsValue = {
   unread: number;
@@ -30,20 +23,20 @@ export function notificationTarget(item: Notification): string {
 
 export function notificationText(item: Notification): string {
   const name = item.actor.username;
-  if (item.kind === 'friendRequest') return `${name} sent you a Friend Request`;
+  if (item.kind === 'friendRequest') return t('{0} sent you a Friend Request', name);
   if (item.kind === 'nudge') {
-    return item.streak > 0 ? `${name} nudged you — keep your ${item.streak}-day streak going` : `${name} nudged you — today's question is waiting`;
+    return item.streak > 0 ? t('{0} nudged you — keep your {1}-day streak going', name, item.streak) : t("{0} nudged you — today's question is waiting", name);
   }
-  return `${name} invited you to a Lobby: ${localize(item.quizTitle)}`;
+  return t('{0} invited you to a Lobby: {1}', name, localize(item.quizTitle));
 }
 
 export function timeAgo(iso: string, now = Date.now()): string {
   const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t('just now');
+  if (minutes < 60) return t('{0} min ago', minutes);
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} d ago`;
+  if (hours < 24) return t('{0} h ago', hours);
+  return t('{0} d ago', Math.round(hours / 24));
 }
 
 /** The unread count on load, then live over the `/notifications` socket. */

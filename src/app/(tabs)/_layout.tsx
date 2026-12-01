@@ -4,13 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptics } from '@/lib/haptics';
 import { Icon, type IconName } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
-  { name: 'index', label: 'Today', icon: 'today' },
-  { name: 'quizzes', label: 'Quizzes', icon: 'quizzes' },
-  { name: 'lobby', label: 'Lobby', icon: 'lobby' },
-  { name: 'library', label: 'Library', icon: 'library' },
-  { name: 'profile', label: 'Profile', icon: 'profile' },
+  { name: 'index', label: t('Today'), icon: 'today' },
+  { name: 'quizzes', label: t('Quizzes'), icon: 'quizzes' },
+  { name: 'lobby', label: t('Lobby'), icon: 'lobby' },
+  { name: 'library', label: t('Library'), icon: 'library' },
+  { name: 'profile', label: t('Profile'), icon: 'profile' },
 ];
 
 /** The web's nav as a bottom bar; the active tab is a yellow sticker. */

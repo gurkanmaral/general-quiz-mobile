@@ -8,6 +8,7 @@ import { useLobby } from '@/components/lobby/useLobby';
 import { WaitingActions, WaitingRoom } from '@/components/lobby/WaitingRoom';
 import { BackBar, Screen } from '@/ui/Screen';
 import { Block, Button, ErrorText, Note, Skeleton } from '@/ui/kit';
+import { t } from '@/lib/translate';
 
 /** A Lobby (`/lobby/<code>`, FR-27–FR-34): sign-in only; the server sends each player their view. */
 export default function LobbyScreen() {
@@ -27,10 +28,10 @@ export default function LobbyScreen() {
   usePreventRemove(joined, ({ data }) => {
     const playing = phase === 'question' || phase === 'reveal';
     void confirm({
-      title: playing ? 'Leave the game?' : 'Leave the Lobby?',
-      message: playing ? 'The game goes on without you.' : 'You can rejoin with the link while the Lobby is open.',
-      action: 'Leave',
-      cancel: 'Stay',
+      title: playing ? t('Leave the game?') : t('Leave the Lobby?'),
+      message: playing ? t('The game goes on without you.') : t('You can rejoin with the link while the Lobby is open.'),
+      action: t('Leave'),
+      cancel: t('Stay'),
     }).then((leave) => {
       if (!leave) return;
       void send(LOBBY_COMMANDS.leave);
@@ -40,7 +41,7 @@ export default function LobbyScreen() {
 
   const header = (
     <BackBar
-      title={phase === 'question' || phase === 'reveal' ? 'Live game' : `Lobby ${code}`}
+      title={phase === 'question' || phase === 'reveal' ? t('Live game') : t('Lobby {0}', code)}
       onBack={() => router.navigate('/lobby')}
       right={joined && phase === 'question' ? <QuestionTimer state={connection.state} /> : undefined}
     />
@@ -50,18 +51,18 @@ export default function LobbyScreen() {
   if (!ready) {
     return (
       <Screen header={header}>
-        <Note action={{ label: 'Sign in', onPress: () => requireSignIn(`/lobby/${code}`) }}>Sign in to join this Lobby.</Note>
+        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn(`/lobby/${code}`) }}>{t('Sign in to join this Lobby.')}</Note>
       </Screen>
     );
   }
   return (
     <Screen header={header} footer={footer}>
-      {connection.status === 'joining' && connection.trouble && <Note tone="error" action={{ label: 'Try again', onPress: retry }}>Couldn't connect to the Lobby. Check your connection.</Note>}
-      {connection.status === 'joining' && !connection.trouble && <Skeleton count={2} height={200} label={`Joining Lobby ${code}`} />}
+      {connection.status === 'joining' && connection.trouble && <Note tone="error" action={{ label: t('Try again'), onPress: retry }}>{t("Couldn't connect to the Lobby. Check your connection.")}</Note>}
+      {connection.status === 'joining' && !connection.trouble && <Skeleton count={2} height={200} label={t('Joining Lobby {0}', code)} />}
       {connection.status === 'gone' && (
         <Block offset={8} radius={24} border={3} style={{ padding: 18, gap: 14 }}>
           <ErrorText>{connection.message}</ErrorText>
-          <Button label="Back to Lobby" tone="white" onPress={() => router.navigate('/lobby')} />
+          <Button label={t('Back to Lobby')} tone="white" onPress={() => router.navigate('/lobby')} />
         </Block>
       )}
       {connection.status === 'joined' && connection.state.phase === 'waiting' && <WaitingRoom state={connection.state} send={send} />}

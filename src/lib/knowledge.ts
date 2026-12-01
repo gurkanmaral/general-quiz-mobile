@@ -5,12 +5,15 @@ import {
   type QUESTION_CATEGORIES,
   type QUESTION_THEMES,
 } from '@/contracts';
+import { LANG } from './translate';
 
 export type KnowledgeCategory = (typeof QUESTION_CATEGORIES)[number];
 
 /** A Daily Question resolved to one language, as the KNO. screen renders it. */
 export type KnowledgeQuestion = {
   id: string;
+  /** The language the texts are really in: English until a question is translated. */
+  language: ContentLanguage;
   category: KnowledgeCategory;
   eyebrow: string;
   question: string;
@@ -25,10 +28,11 @@ export type KnowledgeQuestion = {
   theme: (typeof QUESTION_THEMES)[number];
 };
 
-export function toKnowledgeQuestion(daily: DailyQuestion, language: ContentLanguage = 'en'): KnowledgeQuestion {
+export function toKnowledgeQuestion(daily: DailyQuestion, language: ContentLanguage = LANG): KnowledgeQuestion {
   const text = (value: Parameters<typeof localize>[0]) => localize(value, language);
   return {
     id: daily.slug,
+    language: daily.text[language] ? language : 'en',
     category: daily.category,
     eyebrow: text(daily.eyebrow),
     question: text(daily.text),

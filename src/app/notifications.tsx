@@ -7,6 +7,7 @@ import { notificationTarget, notificationText, timeAgo, useNotifications } from 
 import { BackBar, Screen } from '@/ui/Screen';
 import { Avatar, Body, Kicker, Note, PageTitle, PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 /** Notifications (FR-26): Friend Requests, Nudges and Lobby Invites. Opening marks them read. */
 export default function NotificationsScreen() {
@@ -21,15 +22,15 @@ export default function NotificationsScreen() {
 
   if (!ready) {
     return (
-      <Screen header={<BackBar title="Notifications" />}>
-        <Note action={{ label: 'Sign in', onPress: () => requireSignIn('/notifications') }}>Sign in to see Friend Requests, Nudges and Lobby Invites.</Note>
+      <Screen header={<BackBar title={t('Notifications')} />}>
+        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn('/notifications') }}>{t('Sign in to see Friend Requests, Nudges and Lobby Invites.')}</Note>
       </Screen>
     );
   }
 
   return (
     <Screen
-      header={<BackBar title="Notifications" />}
+      header={<BackBar title={t('Notifications')} />}
       refreshing={refreshing}
       onRefresh={() => {
         setRefreshing(true);
@@ -40,11 +41,11 @@ export default function NotificationsScreen() {
       }}
     >
       <View style={styles.intro}>
-        <Kicker>What's new</Kicker>
-        <PageTitle>Notifications</PageTitle>
+        <Kicker>{t("What's new")}</Kicker>
+        <PageTitle>{t('Notifications')}</PageTitle>
       </View>
-      {failed && <Note tone="error">Couldn't load notifications.</Note>}
-      {items && items.length === 0 && <Note>Nothing yet. Friend Requests, Nudges and Lobby Invites show up here.</Note>}
+      {failed && <Note tone="error">{t("Couldn't load notifications.")}</Note>}
+      {items && items.length === 0 && <Note>{t('Nothing yet. Friend Requests, Nudges and Lobby Invites show up here.')}</Note>}
       {items?.map((item, index) => (
         <Animated.View key={item.id} entering={FadeInDown.delay(index * 40).springify().damping(16)}>
           <PressBlock offset={4} down={false} radius={16} color={item.read ? colors.white : colors.cream} onPress={() => router.push(notificationTarget(item) as Href)} accessibilityRole="link" style={styles.item}>
@@ -53,7 +54,7 @@ export default function NotificationsScreen() {
               <Body style={styles.text}>{notificationText(item)}</Body>
               <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
             </View>
-            {!item.read && <View style={styles.dot} accessibilityLabel="Unread" />}
+            {!item.read && <View style={styles.dot} accessibilityLabel={t('Unread')} />}
           </PressBlock>
         </Animated.View>
       ))}

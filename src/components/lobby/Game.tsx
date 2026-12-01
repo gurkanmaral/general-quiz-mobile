@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
-import { LOBBY_COMMANDS, localize, type LobbyPlayer, type LobbyStanding, type LobbyState } from '@/contracts';
+import { LOBBY_COMMANDS, type LobbyPlayer, type LobbyStanding, type LobbyState } from '@/contracts';
 import { nameWithTitle } from '@/lib/account';
 import { haptics } from '@/lib/haptics';
 import { AnswerOption, type OptionState } from '@/components/AnswerOption';
@@ -11,6 +11,7 @@ import { UnlockCelebration } from '@/components/Unlocks';
 import { Avatar, Block, Body, Button, Chip, Display, Kicker, Label } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
 import { useCountdown, type Send } from './useLobby';
+import { localize, t } from '@/lib/translate';
 
 /** Players still in the Lobby who are playing this game (they're on the leaderboard). */
 function playersInGame(state: LobbyState): LobbyPlayer[] {
@@ -31,8 +32,8 @@ function usePreviousRanks(rows: LobbyStanding[]): Map<string, number> {
 }
 
 function StandingChip({ state, player, gained }: { state: LobbyState; player: LobbyPlayer | undefined; gained: number | null }) {
-  if (!player) return <Chip label="Left" dashed />;
-  if (!player.connected) return <Chip label="Reconnecting…" dashed />;
+  if (!player) return <Chip label={t('Left')} dashed />;
+  if (!player.connected) return <Chip label={t('Reconnecting…')} dashed />;
   if (state.phase === 'reveal') {
     if (gained === null) return null;
     return (
@@ -44,10 +45,10 @@ function StandingChip({ state, player, gained }: { state: LobbyState; player: Lo
   if (state.phase !== 'question') return null;
   return player.answered ? (
     <Animated.View key="in" entering={ZoomIn.springify().damping(10)}>
-      <Chip label="✓ Locked in" color={colors.lime} />
+      <Chip label={t('✓ Locked in')} color={colors.lime} />
     </Animated.View>
   ) : (
-    <Chip label="Thinking…" color={colors.paper} />
+    <Chip label={t('Thinking…')} color={colors.paper} />
   );
 }
 
@@ -62,14 +63,14 @@ export function LiveStandings({ state }: { state: LobbyState }) {
   return (
     <Block offset={7} radius={22} border={3} style={styles.standings}>
       <View style={styles.standingsHead}>
-        <Display style={styles.standingsTitle}>Standings</Display>
+        <Display style={styles.standingsTitle}>{t('Standings')}</Display>
         {step && (
           <Label style={styles.muted}>
             Q {step.index + 1} / {step.total}
           </Label>
         )}
       </View>
-      <View style={styles.standingsList} accessibilityLabel="Leaderboard">
+      <View style={styles.standingsList} accessibilityLabel={t('Leaderboard')}>
         {state.leaderboard.map((row) => {
           const player = state.players.find((item) => item.id === row.userId);
           const gained = revealing ? (state.reveal?.results.find((result) => result.userId === row.userId)?.points ?? null) : null;
@@ -85,8 +86,8 @@ export function LiveStandings({ state }: { state: LobbyState }) {
               <Avatar id={player?.avatar ?? null} />
               <View style={styles.rowName}>
                 <Text style={styles.rowUser} numberOfLines={1}>
-                  {player?.username ?? 'Someone who left'}
-                  {me && <Text style={styles.you}> · you</Text>}
+                  {player?.username ?? t('Someone who left')}
+                  {me && <Text style={styles.you}>{t(' · you')}</Text>}
                 </Text>
                 <StandingChip state={state} player={player} gained={gained} />
               </View>
@@ -115,10 +116,10 @@ function AnswerTracker({ state, locked }: { state: LobbyState; locked: boolean }
   const answered = players.filter((player) => player.answered).length;
   const everyone = total > 0 && answered === total;
   let line: string;
-  if (total <= 1) line = locked ? 'Locked in!' : 'Pick your answer before the timer runs out.';
-  else if (everyone) line = locked ? "Locked in! Everyone's in." : "Everyone's in!";
-  else if (locked) line = `Locked in! Waiting for ${total - answered} more…`;
-  else line = `${answered} of ${total} locked in`;
+  if (total <= 1) line = locked ? t('Locked in!') : t('Pick your answer before the timer runs out.');
+  else if (everyone) line = locked ? t("Locked in! Everyone's in.") : t("Everyone's in!");
+  else if (locked) line = t('Locked in! Waiting for {0} more…', total - answered);
+  else line = t('{0} of {1} locked in', answered, total);
   return (
     <View style={[styles.tracker, everyone && styles.trackerAll]}>
       {total > 1 && (
@@ -157,7 +158,7 @@ export function QuestionTimer({ state }: { state: LobbyState }) {
     if (seconds === 5 && !answered) haptics.warn();
   }, [seconds, answered]);
   return (
-    <View style={[styles.timer, left <= 5000 && styles.timerLow]} accessibilityLabel={`${seconds} seconds left`}>
+    <View style={[styles.timer, left <= 5000 && styles.timerLow]} accessibilityLabel={t('{0} seconds left', seconds)}>
       <Text style={styles.timerText}>{seconds}</Text>
     </View>
   );
@@ -178,20 +179,20 @@ export function QuestionView({ state, send }: { state: LobbyState; send: Send })
   return (
     <Block offset={8} radius={24} border={3} style={styles.card}>
       <View style={styles.meta}>
-        <Chip label={`Question ${question.index + 1} / ${question.total}`} color={colors.sky} />
+        <Chip label={t('Question {0} / {1}', question.index + 1, question.total)} color={colors.sky} />
       </View>
       <View style={styles.progress}>
         <View style={[styles.progressFill, { width: `${(left / question.limitMs) * 100}%` }]} />
       </View>
       <View style={styles.eyebrowRow}>
-        {question.difficulty === 'expert' && <Chip label="Expert" color={colors.coral} />}
+        {question.difficulty === 'expert' && <Chip label={t('Expert')} color={colors.coral} />}
         <Text style={styles.eyebrow}>{localize(question.eyebrow)}</Text>
       </View>
       <Animated.View entering={FadeInDown.springify().damping(16)} style={styles.questionBlock}>
         <Display style={styles.question} accessibilityRole="header">
           {localize(question.text)}
         </Display>
-        <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Answer choices">
+        <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
           {question.options.map((option, index) => (
             <AnswerOption key={index} index={index} label={localize(option)} state={locked === index ? 'selected' : 'idle'} disabled={locked !== null || left === 0} onPress={() => void answer(index)} />
           ))}
@@ -214,8 +215,8 @@ export function RevealView({ state }: { state: LobbyState }) {
   return (
     <Block offset={8} radius={24} border={3} style={styles.card}>
       <View style={styles.meta}>
-        <Chip label={`Question ${reveal.index + 1} / ${reveal.total}`} color={colors.sky} />
-        <Label style={styles.muted}>{reveal.index + 1 === reveal.total ? 'Final results next' : 'Next question soon'}</Label>
+        <Chip label={t('Question {0} / {1}', reveal.index + 1, reveal.total)} color={colors.sky} />
+        <Label style={styles.muted}>{reveal.index + 1 === reveal.total ? t('Final results next') : t('Next question soon')}</Label>
       </View>
       <Display style={styles.question}>{localize(reveal.text)}</Display>
       <View style={styles.options}>
@@ -226,7 +227,7 @@ export function RevealView({ state }: { state: LobbyState }) {
       <Animated.View entering={FadeInDown.springify().damping(15)}>
         <Block offset={5} down radius={16} color={mine?.correct ? colors.correct : colors.blush} style={styles.reveal}>
           <Text style={styles.verdict} accessibilityLiveRegion="polite">
-            {mine?.correct ? `+${mine.points} points!` : mine?.selectedIndex === null ? "Time's up — 0 points." : 'Not this time — 0 points.'}
+            {mine?.correct ? t('+{0} points!', mine.points) : mine?.selectedIndex === null ? t("Time's up — 0 points.") : t('Not this time — 0 points.')}
           </Text>
           <Display style={styles.answerTitle}>{localize(reveal.answerTitle)}</Display>
           <Body>{localize(reveal.summary)}</Body>
@@ -242,8 +243,8 @@ export function PodiumActions({ state, send }: { state: LobbyState; send: Send }
   const isHost = state.hostId === state.me;
   return (
     <View style={styles.podiumActions}>
-      {isHost ? <Button label="Play again" size="lg" onPress={() => void send(LOBBY_COMMANDS.playAgain)} /> : <Body style={styles.center}>The Host can start another round.</Body>}
-      <Button label="Leave" tone="white" onPress={() => router.navigate('/lobby')} />
+      {isHost ? <Button label={t('Play again')} size="lg" onPress={() => void send(LOBBY_COMMANDS.playAgain)} /> : <Body style={styles.center}>{t('The Host can start another round.')}</Body>}
+      <Button label={t('Leave')} tone="white" onPress={() => router.navigate('/lobby')} />
     </View>
   );
 }
@@ -257,9 +258,9 @@ export function PodiumView({ state }: { state: LobbyState }) {
   return (
     <View style={styles.podiumRoot}>
       <Block offset={8} radius={24} border={3} style={styles.card}>
-        <Kicker>Final results · {localize(state.quiz.title)}</Kicker>
-        <Display style={styles.podiumTitle}>{mine?.rank === 1 ? 'You won!' : mine ? `You came ${mine.rank}${['st', 'nd', 'rd'][mine.rank - 1] ?? 'th'}` : 'Podium'}</Display>
-        <View style={styles.podium} accessibilityLabel="Podium">
+        <Kicker>{t('Final results · {0}', localize(state.quiz.title))}</Kicker>
+        <Display style={styles.podiumTitle}>{mine?.rank === 1 ? t('You won!') : mine ? mine.rank === 2 ? t('You came 2nd') : mine.rank === 3 ? t('You came 3rd') : t('You came {0}th', mine.rank) : t('Podium')}</Display>
+        <View style={styles.podium} accessibilityLabel={t('Podium')}>
           {top.map((row, index) => (
             <Animated.View key={row.userId} entering={FadeInDown.delay(250 + (2 - index) * 180).springify().damping(12)} style={styles.podiumCol}>
               <Avatar id={row.player.avatar} size="lg" />
@@ -268,7 +269,7 @@ export function PodiumView({ state }: { state: LobbyState }) {
               </Text>
               <View style={[styles.step, { height: heights[row.rank] ?? 90, backgroundColor: steps[row.rank] ?? colors.white }]}>
                 <View style={styles.place}>
-                  <Text style={styles.placeText} accessibilityLabel={`Place ${row.rank}`}>
+                  <Text style={styles.placeText} accessibilityLabel={t('Place {0}', row.rank)}>
                     {row.rank}
                   </Text>
                 </View>
@@ -277,8 +278,8 @@ export function PodiumView({ state }: { state: LobbyState }) {
             </Animated.View>
           ))}
         </View>
-        <Display style={styles.rankingTitle}>Full ranking</Display>
-        <View style={styles.ranking} accessibilityLabel="Ranking">
+        <Display style={styles.rankingTitle}>{t('Full ranking')}</Display>
+        <View style={styles.ranking} accessibilityLabel={t('Ranking')}>
           {ranking.map((row) => (
             <View key={row.userId} style={[styles.rankingRow, row.userId === state.me && styles.rowMe]}>
               <View style={styles.rank}>
@@ -288,8 +289,8 @@ export function PodiumView({ state }: { state: LobbyState }) {
               <View style={styles.rowName}>
                 <Text style={styles.rowUser}>{nameWithTitle(row.player.username, row.player.title)}</Text>
                 <Text style={styles.rankingSub}>
-                  {row.correct} correct
-                  {row.unlocks.length > 0 ? ` · unlocked ${row.unlocks.map((award) => `${award.icon} ${localize(award.name)}`).join(', ')}` : ''}
+                  {t('{0} correct', row.correct)}
+                  {row.unlocks.length > 0 ? ` · ${t('unlocked {0}', row.unlocks.map((award) => `${award.icon} ${localize(award.name)}`).join(', '))}` : ''}
                 </Text>
               </View>
               <Text style={styles.score}>{row.score}</Text>

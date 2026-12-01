@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { t } from '@/lib/translate';
 
 export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong';
 
@@ -25,7 +26,7 @@ export function AnswerOption({ index, label, state, disabled, onPress }: { index
       down
       haptic="select"
       accessibilityRole="radio"
-      accessibilityLabel={`${letter}. ${label}${state === 'correct' ? ', correct answer' : state === 'wrong' ? ', your answer, wrong' : ''}`}
+      accessibilityLabel={`${letter}. ${label}${state === 'correct' ? t(', correct answer') : state === 'wrong' ? t(', your answer, wrong') : ''}`}
       accessibilityState={{ checked: state === 'selected' || state === 'wrong' }}
       outerStyle={disabled ? styles.noFade : undefined}
       style={styles.face}

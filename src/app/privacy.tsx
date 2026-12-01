@@ -1,5 +1,5 @@
 import * as Linking from 'expo-linking';
-import { getLocales } from 'expo-localization';
+import { LANG } from '@/lib/translate';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BackBar, Screen } from '@/ui/Screen';
@@ -104,7 +104,7 @@ const NOTICE: Record<Lang, Notice> = {
 
 /** The privacy notice (Story 6.3) in English and Turkish, the same text as the web app. */
 export default function PrivacyScreen() {
-  const [lang, setLang] = useState<Lang>(() => (getLocales()[0]?.languageCode === 'tr' ? 'tr' : 'en'));
+  const [lang, setLang] = useState<Lang>(LANG);
   const t = NOTICE[lang];
   return (
     <Screen header={<BackBar title={t.kicker} />}>

@@ -7,32 +7,33 @@ import { goTo, useAccount, type SignInStep } from '@/lib/account';
 import { ApiProblemError, sendVerificationCode, signInWithEmail, signUpWithEmail, updateProfile, verifyEmailCode } from '@/lib/api';
 import { AVATARS, Avatar, Body, Button, Display, ErrorText, Field, Icon, Label, LinkButton, PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { serverText, t, tx } from '@/lib/translate';
 
-const OFFLINE = "Can't reach KNO. right now. Check your connection and try again.";
+const OFFLINE = t("Can't reach KNO. right now. Check your connection and try again.");
 
 function authMessage(error: unknown): string {
   if (!(error instanceof ApiProblemError)) return OFFLINE;
-  if (error.status === 429) return 'Too many tries. Wait a few seconds and try again.';
+  if (error.status === 429) return t('Too many tries. Wait a few seconds and try again.');
   switch (error.code) {
     case 'INVALID_EMAIL_OR_PASSWORD':
-      return 'Wrong email or password.';
+      return t('Wrong email or password.');
     case 'USER_ALREADY_EXISTS':
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
-      return 'There is already an account with this email. Sign in instead.';
+      return t('There is already an account with this email. Sign in instead.');
     case 'PASSWORD_TOO_SHORT':
-      return `Use at least ${PASSWORD_MIN_LENGTH} characters for your password.`;
+      return t('Use at least {0} characters for your password.', PASSWORD_MIN_LENGTH);
     case 'INVALID_EMAIL':
-      return 'Enter a valid email address.';
+      return t('Enter a valid email address.');
     default:
-      return error.detail ?? 'Something went wrong. Try again.';
+      return error.detail ?? t('Something went wrong. Try again.');
   }
 }
 
 const TITLES: Record<SignInStep, string> = {
-  signIn: 'Sign in to KNO.',
-  signUp: 'Create your account',
-  checkEmail: 'Enter your code',
-  profile: 'Make it yours',
+  signIn: t('Sign in to KNO.'),
+  signUp: t('Create your account'),
+  checkEmail: t('Enter your code'),
+  profile: t('Make it yours'),
 };
 
 function EmailForm({ mode, onDone }: { mode: 'signIn' | 'signUp'; onDone: (email: string, outcome: 'signedIn' | 'checkEmail') => Promise<void> }) {
@@ -66,19 +67,19 @@ function EmailForm({ mode, onDone }: { mode: 'signIn' | 'signUp'; onDone: (email
 
   return (
     <View style={styles.form}>
-      <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" autoCorrect={false} />
+      <Field label={t('Email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" autoCorrect={false} />
       <Field
-        label="Password"
+        label={t('Password')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
         textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
-        hint={mode === 'signUp' ? `At least ${PASSWORD_MIN_LENGTH} characters.` : undefined}
+        hint={mode === 'signUp' ? t('At least {0} characters.', PASSWORD_MIN_LENGTH) : undefined}
         onSubmitEditing={() => void submit()}
       />
       {error ? <ErrorText>{error}</ErrorText> : null}
-      <Button label={mode === 'signUp' ? 'Create account' : 'Sign in'} size="lg" busy={busy} disabled={!email.trim() || !password} onPress={() => void submit()} />
+      <Button label={mode === 'signUp' ? t('Create account') : t('Sign in')} size="lg" busy={busy} disabled={!email.trim() || !password} onPress={() => void submit()} />
     </View>
   );
 }
@@ -92,7 +93,7 @@ function CheckEmail({ email, onConfirmed, onBack }: { email: string; onConfirmed
   const verify = async () => {
     const checked = EmailCodeSchema.safeParse(code.trim());
     if (!checked.success) {
-      setError('Enter the 6-digit code.');
+      setError(t('Enter the 6-digit code.'));
       return;
     }
     setBusy(true);
@@ -101,7 +102,7 @@ function CheckEmail({ email, onConfirmed, onBack }: { email: string; onConfirmed
       await verifyEmailCode({ email, otp: checked.data });
       await onConfirmed();
     } catch (caught) {
-      setError(caught instanceof ApiProblemError ? 'That code is wrong or has expired. Check it or get a new one.' : OFFLINE);
+      setError(caught instanceof ApiProblemError ? t('That code is wrong or has expired. Check it or get a new one.') : OFFLINE);
     } finally {
       setBusy(false);
     }
@@ -119,9 +120,9 @@ function CheckEmail({ email, onConfirmed, onBack }: { email: string; onConfirmed
   return (
     <View style={styles.form}>
       <Body>
-        We sent a 6-digit code to <Text style={styles.bold}>{email}</Text>. Enter it to finish signing in.
+        {tx('We sent a 6-digit code to {0}. Enter it to finish signing in.', <Text style={styles.bold}>{email}</Text>)}
       </Body>
-      <Label>Code</Label>
+      <Label>{t('Code')}</Label>
       <TextInput
         value={code}
         onChangeText={(value) => setCode(value.replace(/\D/g, ''))}
@@ -130,17 +131,17 @@ function CheckEmail({ email, onConfirmed, onBack }: { email: string; onConfirmed
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
         autoFocus
-        accessibilityLabel="Code"
+        accessibilityLabel={t('Code')}
         style={styles.code}
         onSubmitEditing={() => void verify()}
       />
       {error ? <ErrorText>{error}</ErrorText> : null}
-      <Button label="Confirm" size="lg" busy={busy} disabled={code.length !== EMAIL_CODE_LENGTH} onPress={() => void verify()} />
+      <Button label={t('Confirm')} size="lg" busy={busy} disabled={code.length !== EMAIL_CODE_LENGTH} onPress={() => void verify()} />
       <View style={styles.row}>
-        <Button label={resent === 'sent' ? 'New code sent' : 'Send a new code'} tone="white" size="sm" disabled={resent === 'sent'} onPress={() => void resend()} />
-        <LinkButton label="Back to sign in" onPress={onBack} />
+        <Button label={resent === 'sent' ? t('New code sent') : t('Send a new code')} tone="white" size="sm" disabled={resent === 'sent'} onPress={() => void resend()} />
+        <LinkButton label={t('Back to sign in')} onPress={onBack} />
       </View>
-      {resent === 'failed' && <ErrorText>Couldn’t send a new code right now. Try again in a minute.</ErrorText>}
+      {resent === 'failed' && <ErrorText>{t('Couldn’t send a new code right now. Try again in a minute.')}</ErrorText>}
     </View>
   );
 }
@@ -155,7 +156,7 @@ function ProfileStep({ onSaved }: { onSaved: (me: MeResponse) => void }) {
   const submit = async () => {
     const checked = UsernameSchema.safeParse(username);
     if (!checked.success) {
-      setError(checked.error.issues[0]?.message ?? 'Pick another Username.');
+      setError(serverText(checked.error.issues[0]?.message ?? 'Pick another Username.'));
       return;
     }
     setError('');
@@ -163,7 +164,7 @@ function ProfileStep({ onSaved }: { onSaved: (me: MeResponse) => void }) {
     try {
       onSaved(await updateProfile({ username: checked.data, avatar }));
     } catch (caught) {
-      setError(caught instanceof ApiProblemError ? (caught.detail ?? 'Pick another Username.') : OFFLINE);
+      setError(caught instanceof ApiProblemError ? serverText(caught.detail ?? 'Pick another Username.') : OFFLINE);
     } finally {
       setBusy(false);
     }
@@ -171,9 +172,9 @@ function ProfileStep({ onSaved }: { onSaved: (me: MeResponse) => void }) {
 
   return (
     <View style={styles.form}>
-      <Field label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username" maxLength={20} hint="3–20 letters, numbers or _. Friends will see it." />
-      <Label>Pick your avatar</Label>
-      <View style={styles.avatars} accessibilityRole="radiogroup" accessibilityLabel="Avatar">
+      <Field label={t('Username')} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username" maxLength={20} hint={t('3–20 letters, numbers or _. Friends will see it.')} />
+      <Label>{t('Pick your avatar')}</Label>
+      <View style={styles.avatars} accessibilityRole="radiogroup" accessibilityLabel={t('Avatar')}>
         {AVATAR_IDS.map((option) => {
           const selected = avatar === option;
           return (
@@ -191,8 +192,8 @@ function ProfileStep({ onSaved }: { onSaved: (me: MeResponse) => void }) {
         })}
       </View>
       {error ? <ErrorText>{error}</ErrorText> : null}
-      <Button label="Save and continue" size="lg" busy={busy} disabled={!username.trim()} onPress={() => void submit()} />
-      <LinkButton label="Sign out" onPress={() => void signOut().then(() => router.back())} />
+      <Button label={t('Save and continue')} size="lg" busy={busy} disabled={!username.trim()} onPress={() => void submit()} />
+      <LinkButton label={t('Sign out')} onPress={() => void signOut().then(() => router.back())} />
     </View>
   );
 }
@@ -240,20 +241,20 @@ export default function SignInScreen() {
             {TITLES[step]}
           </Display>
           {canClose && (
-            <PressBlock offset={3} radius={12} onPress={() => router.back()} accessibilityLabel="Close" style={styles.close}>
+            <PressBlock offset={3} radius={12} onPress={() => router.back()} accessibilityLabel={t('Close')} style={styles.close}>
               <Icon name="close" size={18} />
             </PressBlock>
           )}
         </View>
-        {step === 'profile' && <Body>Pick a Username and an avatar. You can play right after.</Body>}
+        {step === 'profile' && <Body>{t('Pick a Username and an avatar. You can play right after.')}</Body>}
         {(step === 'signIn' || step === 'signUp') && (
           <>
-            <Body>Keep your Streak and Library on every device.</Body>
+            <Body>{t('Keep your Streak and Library on every device.')}</Body>
             <EmailForm key={step} mode={step} onDone={onEmailDone} />
             {error ? <ErrorText>{error}</ErrorText> : null}
             <View style={styles.switch}>
-              <Body>{step === 'signIn' ? 'New to KNO.?' : 'Already have an account?'}</Body>
-              <LinkButton label={step === 'signIn' ? 'Create an account' : 'Sign in'} onPress={() => setStep(step === 'signIn' ? 'signUp' : 'signIn')} />
+              <Body>{step === 'signIn' ? t('New to KNO.?') : t('Already have an account?')}</Body>
+              <LinkButton label={step === 'signIn' ? t('Create an account') : t('Sign in')} onPress={() => setStep(step === 'signIn' ? 'signUp' : 'signIn')} />
             </View>
           </>
         )}

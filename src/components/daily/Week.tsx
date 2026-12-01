@@ -6,6 +6,7 @@ import { localDateKey } from '@/lib/knowledge';
 import { useProgress } from '@/lib/progress';
 import { Block, Body, Chip, Display, Kicker, PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { LOCALE, t, turkishCaps } from '@/lib/translate';
 
 const LIBRARY_DAYS = 6;
 
@@ -28,16 +29,16 @@ export function WeekStrip() {
   const days = [-4, -3, -2, -1, 0].map((offset) => {
     const date = shiftDate(base, offset);
     const key = localDateKey(date);
-    return { key, label: new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(date), day: date.getDate(), done: counts(key), missed: offset < 0 && !counts(key), isToday: offset === 0 };
+    return { key, label: new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }).format(date), day: date.getDate(), done: counts(key), missed: offset < 0 && !counts(key), isToday: offset === 0 };
   });
   const answered = Object.keys(history.plays).length;
   return (
     <View style={styles.section}>
       <View style={styles.head}>
-        <Kicker>Build a daily ritual</Kicker>
-        <Display style={styles.title}>Your week</Display>
+        <Kicker>{t('Build a daily ritual')}</Kicker>
+        <Display style={styles.title}>{t('Your week')}</Display>
         <Body style={styles.lead}>
-          {answered} discover{answered === 1 ? 'y' : 'ies'} completed · best streak {streak.best}
+          {answered === 1 ? t('{0} discovery completed · best streak {1}', answered, streak.best) : t('{0} discoveries completed · best streak {1}', answered, streak.best)}
         </Body>
       </View>
       <View style={styles.week}>
@@ -45,7 +46,7 @@ export function WeekStrip() {
           <View key={day.key} style={styles.dayOuter} accessible accessibilityLabel={`${day.label} ${day.day}: ${day.done ? 'played' : day.missed ? 'missed' : 'today'}`}>
             {!day.missed && <View style={styles.dayShadow} />}
             <View style={[styles.day, day.isToday && styles.dayToday, day.done && styles.dayDone, day.missed && styles.dayMissed]}>
-              <Text style={styles.dayLabel}>{day.label}</Text>
+              <Text style={styles.dayLabel}>{turkishCaps(day.label)}</Text>
               <Text style={[styles.dayNumber, day.missed && styles.dayStruck]}>{day.done ? '✓' : day.day}</Text>
             </View>
           </View>
@@ -59,7 +60,7 @@ export function WeekStrip() {
 export function LibraryList() {
   const { history, today } = useProgress();
   const base = todayDate(today);
-  const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const shortDate = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' });
   const keys = Array.from({ length: LIBRARY_DAYS }, (_, index) => localDateKey(shiftDate(base, -(index + 1))));
   const questions = useDailyQuestions(keys);
   const days = keys.map((key, index) => {
@@ -73,21 +74,21 @@ export function LibraryList() {
   return (
     <View style={styles.section}>
       <View style={styles.head}>
-        <Kicker color={colors.sky}>Missed one?</Kicker>
-        <Display style={styles.title}>Library</Display>
-        <Body style={styles.lead}>Play a missed day within {STREAK_REPAIR_DAYS} days to keep your streak.</Body>
+        <Kicker color={colors.sky}>{t('Missed one?')}</Kicker>
+        <Display style={styles.title}>{t('Library')}</Display>
+        <Body style={styles.lead}>{t('Play a missed day within {0} days to keep your streak.', STREAK_REPAIR_DAYS)}</Body>
       </View>
       <View style={styles.cards}>
         {days.map(({ date, key, item, record, onTime, tooLate }) => (
           <PressBlock key={key} offset={5} down={false} radius={17} color={tooLate ? colors.panel : colors.white} onPress={() => router.push(`/day/${key}`)} accessibilityRole="link" style={styles.card}>
             <View style={styles.cardMeta}>
-              <Chip label={item?.category ?? '···'} color={colors.sky} />
+              <Chip label={item ? t(item.category) : '···'} color={colors.sky} />
               <Text style={styles.cardDate}>{shortDate.format(date)}</Text>
             </View>
-            <Display style={styles.cardTitle}>{item?.eyebrow ?? 'Loading…'}</Display>
+            <Display style={styles.cardTitle}>{item?.eyebrow ?? t('Loading…')}</Display>
             <View style={[styles.status, record ? (record.correct ? styles.statusRight : styles.statusWrong) : tooLate ? styles.statusLate : null]}>
               <Text style={styles.statusText}>
-                {record ? `${record.correct ? '✓ Got it' : '× Missed it'}${onTime ? '' : ' · caught up'}` : tooLate ? 'Play late · no streak' : 'Play this one'} →
+                {record ? `${record.correct ? t('✓ Got it') : t('× Missed it')}${onTime ? '' : t(' · caught up')}` : tooLate ? t('Play late · no streak') : t('Play this one')} →
               </Text>
             </View>
           </PressBlock>
@@ -104,8 +105,8 @@ export function StreakCard() {
     <Block offset={6} radius={20} color={streak.current > 0 ? colors.cream : colors.white} style={styles.streakCard}>
       <Text style={styles.streakFlame}>🔥</Text>
       <View style={styles.streakBody}>
-        <Display style={styles.streakNumber}>{streak.current}-day streak</Display>
-        <Body style={styles.lead}>Best so far: {streak.best}. Catch up on a missed day below to keep it alive.</Body>
+        <Display style={styles.streakNumber}>{t('{0}-day streak', streak.current)}</Display>
+        <Body style={styles.lead}>{t('Best so far: {0}. Catch up on a missed day below to keep it alive.', streak.best)}</Body>
       </View>
     </Block>
   );

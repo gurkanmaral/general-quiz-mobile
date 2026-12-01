@@ -9,6 +9,7 @@ import { colors, fonts } from '@/ui/theme';
 import { DailyView } from './DailyView';
 import { WeekStrip } from './Week';
 import { ReminderOffer } from '@/components/ReminderCard';
+import { LOCALE, t, tx } from '@/lib/translate';
 
 /** Today (the first tab) or a Library day (`/day/<date>`). */
 export function DailyScreen({ viewKey }: { viewKey: string }) {
@@ -19,12 +20,12 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
   const dailyY = useRef(0);
   const [refreshes, setRefreshes] = useState(0);
   const date = new Date(`${viewKey}T12:00:00`);
-  const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(date);
+  const dateLabel = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'long', day: 'numeric' }).format(date);
 
   return (
     <Screen
       scrollRef={scroll}
-      header={isToday ? <AppHeader /> : <BackBar title="From the library" />}
+      header={isToday ? <AppHeader /> : <BackBar title={t('From the library')} />}
       onRefresh={isToday ? () => {
         reload();
         void account.refresh();
@@ -34,28 +35,28 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
       {account.banner && isToday && (
         <Block offset={4} radius={14} color={colors.mint} style={styles.banner}>
           <Body style={styles.bannerText}>{account.banner}</Body>
-          <Pressable onPress={account.dismissBanner} accessibilityLabel="Dismiss" hitSlop={10}>
+          <Pressable onPress={account.dismissBanner} accessibilityLabel={t('Dismiss')} hitSlop={10}>
             <Icon name="close" size={18} />
           </Pressable>
         </Block>
       )}
       <View style={styles.intro}>
         <Label style={styles.date}>
-          <Text style={styles.dateTag}>{isToday ? 'Daily issue' : 'From the library'}</Text> {dateLabel}
+          <Text style={styles.dateTag}>{isToday ? t('Daily issue') : t('From the library')}</Text> {dateLabel}
         </Label>
         <Display style={styles.h1}>
-          Know one more <Text style={styles.em}>thing</Text> today.
+          {tx('Know one more {0} today.', <Text style={styles.em}>{t('thing')}</Text>)}
         </Display>
         {isToday ? (
           <View style={styles.introNote}>
             <View style={styles.oneQuestion}>
-              <Text style={styles.oneQuestionText}>1 question</Text>
+              <Text style={styles.oneQuestionText}>{t('1 question')}</Text>
             </View>
-            <Body style={styles.introText}>One good question, one memorable story. That’s it.</Body>
+            <Body style={styles.introText}>{t('One good question, one memorable story. That’s it.')}</Body>
           </View>
         ) : (
           <PressBlock offset={5} down={false} radius={14} color={colors.yellow} onPress={() => router.navigate('/')} style={styles.back}>
-            <Text style={styles.backText}>Back to today</Text>
+            <Text style={styles.backText}>{t('Back to today')}</Text>
             <Icon name="arrow" size={18} />
           </PressBlock>
         )}
@@ -73,8 +74,8 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
           <WeekStrip />
           <PressBlock offset={5} down={false} radius={16} color={colors.sky} onPress={() => router.navigate('/library')} accessibilityRole="link" style={styles.libraryLink}>
             <View style={styles.libraryBody}>
-              <Label>Missed one?</Label>
-              <Display style={styles.libraryTitle}>Open the Library</Display>
+              <Label>{t('Missed one?')}</Label>
+              <Display style={styles.libraryTitle}>{t('Open the Library')}</Display>
             </View>
             <Icon name="arrow" size={22} />
           </PressBlock>
@@ -82,7 +83,7 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
       )}
       <View style={styles.footer}>
         <Text style={styles.footerBrand}>KNO.</Text>
-        <Body style={styles.footerText}>One good question. Every single day.</Body>
+        <Body style={styles.footerText}>{t('One good question. Every single day.')}</Body>
         <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link">
           <Text style={styles.footerLink}>Privacy · Gizlilik</Text>
         </Pressable>

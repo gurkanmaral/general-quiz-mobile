@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { localDateKey } from './knowledge';
 import { storage } from './storage';
+import { LOCALE, t } from '@/lib/translate';
 
 /**
  * The daily reminder: a local notification on the phone at a time the player picks ("Today's question
@@ -22,11 +23,11 @@ const DAYS_AHEAD = 14;
 export const DEFAULT_REMINDER: Reminder = { enabled: false, hour: 9, minute: 0 };
 
 const MESSAGES = [
-  { title: "Today's question is waiting 🦉", body: 'One good question, one memorable story.' },
-  { title: 'Know one more thing today', body: 'Your Daily is ready. It takes a minute.' },
-  { title: 'New Daily unlocked ✨', body: 'Can you get it right?' },
-  { title: 'A new story is waiting 📖', body: "Answer today's question to read it." },
-  { title: 'Keep your streak going 🔥', body: "Today's question is ready when you are." },
+  { title: t("Today's question is waiting 🦉"), body: t('One good question, one memorable story.') },
+  { title: t('Know one more thing today'), body: t('Your Daily is ready. It takes a minute.') },
+  { title: t('New Daily unlocked ✨'), body: t('Can you get it right?') },
+  { title: t('A new story is waiting 📖'), body: t("Answer today's question to read it.") },
+  { title: t('Keep your streak going 🔥'), body: t("Today's question is ready when you are.") },
 ];
 
 function read(): Reminder {
@@ -64,7 +65,7 @@ export const markReminderOffered = () => storage.setItem(OFFERED_KEY, '1');
 export function formatTime(hour: number, minute: number): string {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
-  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' }).format(date);
 }
 
 /** Shows reminders as a banner even while the app is open. Call once at startup. */
@@ -73,7 +74,7 @@ export function setUpNotifications() {
     handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
   });
   if (Platform.OS === 'android') {
-    void Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Daily question', importance: Notifications.AndroidImportance.DEFAULT }).catch(() => {});
+    void Notifications.setNotificationChannelAsync(CHANNEL, { name: t('Daily question'), importance: Notifications.AndroidImportance.DEFAULT }).catch(() => {});
   }
 }
 

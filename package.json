@@ -44,7 +44,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint",
-    "check:shared": "node scripts/check-shared-sync.mjs"
+    "check:shared": "node scripts/check-shared-sync.mjs",
+    "check:translations": "node scripts/check-translations.mjs"
   },
   "private": true
 }

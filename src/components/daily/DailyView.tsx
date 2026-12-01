@@ -14,6 +14,7 @@ import { AnswerOption, type OptionState } from '@/components/AnswerOption';
 import { ReportQuestion } from '@/components/ReportQuestion';
 import { Block, Body, Button, Chip, Display, ErrorText, Icon, Kicker, Label, LinkButton, PressBlock, Skeleton } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
+import { LOCALE, t } from '@/lib/translate';
 
 export function issueNumber(history: DailyHistory, key: string): number {
   return Object.keys(history.plays).filter((answered) => answered < key).length + 1;
@@ -33,12 +34,12 @@ export function DailyView({ viewKey, onScrollTo }: { viewKey: string; onScrollTo
   return (
     <Block offset={8} radius={26} border={3} style={styles.pending}>
       {daily.status === 'loading' ? (
-        <Skeleton count={1} height={300} label="Loading today's question" />
+        <Skeleton count={1} height={300} label={t("Loading today's question")} />
       ) : (
         <>
-          <Display style={styles.pendingTitle}>{daily.notScheduled ? 'No question yet' : "Couldn't load the question"}</Display>
-          <Body>{daily.notScheduled ? 'Nothing is scheduled for this day yet. Check back soon.' : 'Check your connection and try again.'}</Body>
-          {!daily.notScheduled && <Button label="Try again" onPress={daily.retry} />}
+          <Display style={styles.pendingTitle}>{daily.notScheduled ? t('No question yet') : t("Couldn't load the question")}</Display>
+          <Body>{daily.notScheduled ? t('Nothing is scheduled for this day yet. Check back soon.') : t('Check your connection and try again.')}</Body>
+          {!daily.notScheduled && <Button label={t('Try again')} onPress={daily.retry} />}
         </>
       )}
     </Block>
@@ -67,7 +68,7 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
   const countsIfPlayedToday = countsForStreak({ dailyDate: viewKey, playedOn: today });
   const issue = issueNumber(history, viewKey);
   const date = new Date(`${viewKey}T12:00:00`);
-  const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
+  const shortDate = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 
   const submit = async () => {
     if (selected === null || submitted || saving || !answerable) return;
@@ -104,48 +105,48 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
       <Block offset={8} radius={26} border={3} style={styles.card}>
         <View style={styles.panel}>
           <View style={styles.meta}>
-            <Chip label={question.category} color={colors.sky} />
+            <Chip label={t(question.category)} color={colors.sky} />
             <View style={styles.metaEnd}>
-              <Label style={styles.metaDate}>{isToday ? 'Today' : shortDate}</Label>
+              <Label style={styles.metaDate}>{isToday ? t('Today') : shortDate}</Label>
             </View>
           </View>
           <Text style={styles.eyebrow}>{question.eyebrow}</Text>
           <Display style={styles.question} accessibilityRole="header">
             {question.question}
           </Display>
-          <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Answer choices">
+          <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
             {question.options.map((option, index) => (
               <AnswerOption key={option} index={index} label={option} state={optionState(index)} disabled={submitted} onPress={() => setSelected(index)} />
             ))}
           </View>
           {!submitted ? (
             <View style={styles.submitArea}>
-              <Button label={saving ? 'Saving…' : 'Reveal the answer'} icon="arrow" size="lg" busy={saving} disabled={selected === null || !answerable} onPress={() => void submit()} />
+              <Button label={saving ? t('Saving…') : t('Reveal the answer')} icon="arrow" size="lg" busy={saving} disabled={selected === null || !answerable} onPress={() => void submit()} />
               {progress.error ? (
                 <View style={styles.noteRow}>
                   <ErrorText>{progress.error}</ErrorText>
-                  {!progress.ready && <LinkButton label="Try again" onPress={progress.reload} />}
+                  {!progress.ready && <LinkButton label={t('Try again')} onPress={progress.reload} />}
                 </View>
               ) : (
                 progress.ready &&
                 answerable &&
-                !countsIfPlayedToday && <Body style={styles.lateNote}>This day is more than {STREAK_REPAIR_DAYS} days ago: it goes into your Library but won’t count for your streak.</Body>
+                !countsIfPlayedToday && <Body style={styles.lateNote}>{t('This day is more than {0} days ago: it goes into your Library but won’t count for your streak.', STREAK_REPAIR_DAYS)}</Body>
               )}
             </View>
           ) : (
             <Animated.View entering={FadeInDown.springify().damping(14)}>
               <Block offset={5} down radius={14} color={correct ? colors.correct : colors.blush} style={styles.result}>
                 <Display style={styles.resultLine} accessibilityLiveRegion="polite">
-                  {correct ? 'You got it.' : 'Not this time—but now you know.'}
+                  {correct ? t('You got it.') : t('Not this time—but now you know.')}
                 </Display>
                 <View style={styles.resultActions}>
-                  <Button label={shareFailed ? 'Share failed' : 'Share'} tone="white" size="sm" icon="share" onPress={() => void share()} />
-                  <Button label="Read the story" tone="white" size="sm" icon="down" onPress={() => onScrollTo?.(storyY.current)} />
+                  <Button label={shareFailed ? t('Share failed') : t('Share')} tone="white" size="sm" icon="share" onPress={() => void share()} />
+                  <Button label={t('Read the story')} tone="white" size="sm" icon="down" onPress={() => onScrollTo?.(storyY.current)} />
                 </View>
                 {!account.ready && account.status !== 'loading' && (
                   <View style={styles.saveStreak}>
-                    <Body style={styles.saveStreakText}>Keep your streak on every device.</Body>
-                    <LinkButton label="Sign in to save it" onPress={() => account.requireSignIn('/')} />
+                    <Body style={styles.saveStreakText}>{t('Keep your streak on every device.')}</Body>
+                    <LinkButton label={t('Sign in to save it')} onPress={() => account.requireSignIn('/')} />
                   </View>
                 )}
               </Block>
@@ -163,7 +164,7 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
           }}
         >
           <View style={styles.storyHead}>
-            <Kicker>The story behind the answer</Kicker>
+            <Kicker>{t('The story behind the answer')}</Kicker>
             <Display style={styles.answerTitle}>{question.answerTitle}</Display>
             <Body style={styles.summary}>{question.summary}</Body>
             <ReportQuestion key={question.id} questionSlug={question.id} source="daily" returnTo={isToday ? '/' : `/day/${viewKey}`} />
@@ -173,7 +174,7 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
             {question.facts.map((fact, index) => (
               <Animated.View key={fact.label} entering={FadeInDown.delay(150 + index * 110).springify().damping(15)}>
                 <Block offset={5} radius={18} color={[colors.cream, colors.violet, colors.mint][index % 3]} style={styles.fact}>
-                  <Label>{fact.label}</Label>
+                  <Label language={question.language}>{fact.label}</Label>
                   <Display style={styles.factValue}>{fact.value}</Display>
                   <Body style={styles.factDetail}>{fact.detail}</Body>
                 </Block>
@@ -182,9 +183,9 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
           </View>
 
           <View style={styles.exploreHead}>
-            <Kicker color={colors.sky}>Keep exploring</Kicker>
-            <Display style={styles.exploreTitle}>Choose your next rabbit hole.</Display>
-            <Body>Watch an explainer, meet a trusted creator, or go straight to the source.</Body>
+            <Kicker color={colors.sky}>{t('Keep exploring')}</Kicker>
+            <Display style={styles.exploreTitle}>{t('Choose your next rabbit hole.')}</Display>
+            <Body>{t('Watch an explainer, meet a trusted creator, or go straight to the source.')}</Body>
           </View>
           <View style={styles.more}>
             {question.video && (
@@ -193,15 +194,15 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
                   <Icon name="play" size={22} color={colors.white} />
                 </View>
                 <View style={styles.watchBody}>
-                  <Label style={styles.watchSmall}>Featured explainer · {question.video.creator}</Label>
+                  <Label style={styles.watchSmall}>{t('Featured explainer · {0}', question.video.creator)}</Label>
                   <Display style={styles.watchTitle}>{question.video.title}</Display>
-                  <Text style={styles.watchCta}>Open on YouTube →</Text>
+                  <Text style={styles.watchCta}>{t('Open on YouTube →')}</Text>
                 </View>
               </PressBlock>
             )}
-            {question.video && channelUrl && <Resource small="Creator to follow" title={question.video.creator} cta="Explore the channel" color={colors.yellow} onPress={() => open(channelUrl)} />}
-            <Resource small="Primary reading" title={question.sourceLabel} cta="Read the source" color={colors.white} onPress={() => open(question.sourceUrl)} />
-            <Resource small="More perspectives" title="Explore this topic" cta="Search YouTube" color={colors.sky} onPress={() => open(youtubeSearchUrl(`${question.answerTitle} explained ${question.category}`))} />
+            {question.video && channelUrl && <Resource small={t('Creator to follow')} title={question.video.creator} cta={t('Explore the channel')} color={colors.yellow} onPress={() => open(channelUrl)} />}
+            <Resource small={t('Primary reading')} title={question.sourceLabel} cta={t('Read the source')} color={colors.white} onPress={() => open(question.sourceUrl)} />
+            <Resource small={t('More perspectives')} title={t('Explore this topic')} cta={t('Search YouTube')} color={colors.sky} onPress={() => open(youtubeSearchUrl(`${question.answerTitle} explained ${question.category}`))} />
           </View>
         </Animated.View>
       )}

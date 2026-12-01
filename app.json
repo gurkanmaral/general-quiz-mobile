@@ -37,9 +37,28 @@
       ],
       "expo-secure-store",
       "expo-web-browser",
-      "expo-localization",
       "@react-native-community/datetimepicker",
-      ["expo-notifications", { "color": "#ffd83d" }]
+      [
+        "expo-notifications",
+        {
+          "color": "#ffd83d"
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "tr"
+            ],
+            "android": [
+              "en",
+              "tr"
+            ]
+          }
+        }
+      ]
     ],
     "scheme": "kno",
     "backgroundColor": "#f3efdf",
