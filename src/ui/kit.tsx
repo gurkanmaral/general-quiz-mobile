@@ -1,9 +1,10 @@
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, SvgXml } from 'react-native-svg';
 import { haptics } from '@/lib/haptics';
 import type { AvatarId, ContentLanguage } from '@/contracts';
+import { AVATAR_ART, AVATAR_TILE } from '@/ui/avatarArt';
 import { colors, fonts } from './theme';
 import { t, turkishCaps } from '@/lib/translate';
 
@@ -277,15 +278,31 @@ export function Skeleton({ count = 3, height = 120, label = t('Loading') }: { co
 // ---------------------------------------------------------------------------------------------
 // Avatar
 
-export const AVATARS: Record<AvatarId, { emoji: string; label: string; color: string }> = {
-  owl: { emoji: '🦉', label: t('Story Owl'), color: colors.yellow },
-  scout: { emoji: '🧭', label: t('Scout'), color: colors.sky },
-  fox: { emoji: '🦊', label: t('Fox'), color: colors.coral },
-  robot: { emoji: '🤖', label: t('Robot'), color: colors.lime },
-  cat: { emoji: '🐱', label: t('Cat'), color: '#ffd8d0' },
-  octopus: { emoji: '🐙', label: t('Octopus'), color: '#dbe1ff' },
-  rocket: { emoji: '🚀', label: t('Rocket'), color: '#fff0a9' },
-  cactus: { emoji: '🌵', label: t('Cactus'), color: '#ecfbc4' },
+export const AVATARS: Record<AvatarId, { label: string; color: string }> = {
+  owl: { label: t('Story Owl'), color: AVATAR_TILE.owl },
+  scout: { label: t('Scout'), color: AVATAR_TILE.scout },
+  fox: { label: t('Fox'), color: AVATAR_TILE.fox },
+  robot: { label: t('Robot'), color: AVATAR_TILE.robot },
+  cat: { label: t('Cat'), color: AVATAR_TILE.cat },
+  octopus: { label: t('Octopus'), color: AVATAR_TILE.octopus },
+  rocket: { label: t('Rocket'), color: AVATAR_TILE.rocket },
+  cactus: { label: t('Cactus'), color: AVATAR_TILE.cactus },
+  panda: { label: t('Panda'), color: AVATAR_TILE.panda },
+  frog: { label: t('Frog'), color: AVATAR_TILE.frog },
+  penguin: { label: t('Penguin'), color: AVATAR_TILE.penguin },
+  unicorn: { label: t('Unicorn'), color: AVATAR_TILE.unicorn },
+  dragon: { label: t('Dragon'), color: AVATAR_TILE.dragon },
+  bee: { label: t('Bee'), color: AVATAR_TILE.bee },
+  turtle: { label: t('Turtle'), color: AVATAR_TILE.turtle },
+  whale: { label: t('Whale'), color: AVATAR_TILE.whale },
+  lion: { label: t('Lion'), color: AVATAR_TILE.lion },
+  koala: { label: t('Koala'), color: AVATAR_TILE.koala },
+  alien: { label: t('Alien'), color: AVATAR_TILE.alien },
+  ghost: { label: t('Ghost'), color: AVATAR_TILE.ghost },
+  wizard: { label: t('Wizard'), color: AVATAR_TILE.wizard },
+  ufo: { label: t('UFO'), color: AVATAR_TILE.ufo },
+  dj: { label: t('DJ'), color: AVATAR_TILE.dj },
+  planet: { label: t('Planet'), color: AVATAR_TILE.planet },
 };
 
 const AVATAR_SIZES = { sm: 30, md: 42, lg: 56, xl: 84 } as const;
@@ -298,7 +315,7 @@ export function Avatar({ id, size = 'md', faded = false }: { id: AvatarId | null
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: side + shadow, height: side + shadow, opacity: faded ? 0.5 : 1 }}>
       <View style={[styles.shadow, { left: shadow, top: shadow, width: side, height: side, borderRadius: side * 0.27 }]} />
       <View style={[styles.avatar, { width: side, height: side, borderRadius: side * 0.27, backgroundColor: avatar?.color ?? colors.white }]}>
-        <Text style={{ fontSize: side * 0.55, lineHeight: side * 0.72 }}>{avatar?.emoji ?? '?'}</Text>
+        {id ? <SvgXml xml={AVATAR_ART[id]} width={side - 4} height={side - 4} /> : <Text style={{ fontSize: side * 0.55, lineHeight: side * 0.72 }}>?</Text>}
       </View>
     </View>
   );
@@ -359,5 +376,5 @@ const styles = StyleSheet.create({
   skeleton: { justifyContent: 'flex-end', gap: 10, padding: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 18, backgroundColor: colors.stone },
   skeletonLine: { height: 14, width: '70%', borderRadius: 7, backgroundColor: colors.faint, opacity: 0.4 },
   skeletonShort: { width: '40%' },
-  avatar: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.ink },
+  avatar: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.ink, overflow: 'hidden' },
 });
