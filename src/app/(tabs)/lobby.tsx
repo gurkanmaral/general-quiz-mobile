@@ -31,7 +31,7 @@ function JoinCard() {
     router.push(target as Href);
   };
   return (
-    <Block offset={6} radius={20} border={3} style={styles.card}>
+    <Block style={styles.card}>
       <Display style={styles.title}>{t('Join a Lobby')}</Display>
       <Body>{t('Enter the code your friend sees, on web or mobile. You can paste their link too.')}</Body>
       <TextInput
@@ -76,7 +76,7 @@ function CreateCard() {
     }
   };
   return (
-    <Block offset={6} radius={20} border={3} color={colors.sky} style={styles.card}>
+    <Block color={colors.sky} style={styles.card}>
       <Display style={styles.title}>{t('Host a Lobby')}</Display>
       <Body>{t('Choose the quiz, number of questions and timer in the room, then invite your friends.')}</Body>
       {state === 'failed' && <ErrorText>{t("Couldn't create the Lobby. Check your connection and try again.")}</ErrorText>}
@@ -107,13 +107,11 @@ export default function LobbyTab() {
 const styles = StyleSheet.create({
   intro: { gap: 10, alignItems: 'flex-start' },
   card: { padding: 18, gap: 14 },
-  title: { fontSize: 26, lineHeight: 30, letterSpacing: -1.1 },
+  title: { fontSize: 26, lineHeight: 30, letterSpacing: -0.7 },
   code: {
     height: 64,
     paddingHorizontal: 14,
-    borderWidth: 3,
-    borderColor: colors.ink,
-    borderRadius: 14,
+    borderRadius: 24,
     backgroundColor: colors.panel,
     color: colors.ink,
     fontFamily: fonts.display,

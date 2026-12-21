@@ -5,7 +5,8 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import { haptics } from '@/lib/haptics';
 import type { AvatarId, ContentLanguage } from '@/contracts';
 import { AVATAR_ART, AVATAR_TILE } from '@/ui/avatarArt';
-import { colors, fonts } from './theme';
+import { colors, fonts, islandFor, islands, radius as radii, shadows } from './theme';
+import { OVERSHOOT } from './motion';
 import { t, turkishCaps } from '@/lib/translate';
 
 // ---------------------------------------------------------------------------------------------
@@ -34,19 +35,19 @@ export function Label({ style, children, language, ...props }: TxtProps & { lang
   );
 }
 
-/** The yellow sticker above a title (web .knowledge-kicker). */
-export function Kicker({ children, color = colors.yellow }: { children: ReactNode; color?: string }) {
+/** The small tinted capsule above a title (web .knowledge-kicker). */
+export function Kicker({ children, color = colors.mint }: { children: ReactNode; color?: string }) {
   return (
-    <Block offset={3} radius={8} color={color} style={styles.kickerFace}>
+    <View style={[styles.kickerFace, { backgroundColor: color }]}>
       <Text style={styles.kickerText}>{turkishCaps(children)}</Text>
-    </Block>
+    </View>
   );
 }
 
 /** A big page title ending in a blue full stop: "Quizzes." (iOS clips ascenders below ~1.1× line height.) */
-export function PageTitle({ children, size = 46 }: { children: ReactNode; size?: number }) {
+export function PageTitle({ children, size = 44 }: { children: ReactNode; size?: number }) {
   return (
-    <Display style={{ fontSize: size, lineHeight: Math.round(size * 1.1), letterSpacing: -size * 0.06 }}>
+    <Display style={{ fontSize: size, lineHeight: Math.round(size * 1.1), letterSpacing: -size * 0.04 }}>
       {children}
       <Text style={{ color: colors.blue }}>.</Text>
     </Display>
@@ -54,43 +55,41 @@ export function PageTitle({ children, size = 46 }: { children: ReactNode; size?:
 }
 
 // ---------------------------------------------------------------------------------------------
-// Blocks with the hard offset shadow (drawn as a solid ink layer: works on iOS and Android alike)
+// Panels: rounded, borderless, lifted off the sea by a soft shadow
 
 type BlockProps = {
   children?: ReactNode;
-  offset?: number;
-  /** Shadow only below (web "0 5px 0"), instead of down-right. */
-  down?: boolean;
+  /** No shadow: for a panel inside another panel. */
+  flat?: boolean;
   radius?: number;
   color?: string;
-  border?: number;
+  /** A quiet dashed outline instead of a filled panel (locked, empty, "not yet"). */
   dashed?: boolean;
   style?: StyleProp<ViewStyle>;
   outerStyle?: StyleProp<ViewStyle>;
 };
 
-export function Block({ children, offset = 5, down = false, radius = 18, color = colors.white, border = 2, dashed = false, style, outerStyle }: BlockProps) {
-  const dx = down ? 0 : offset;
+export function Block({ children, flat = false, radius = radii.card, color = colors.white, dashed = false, style, outerStyle }: BlockProps) {
+  const lifted = !flat && !dashed;
   return (
-    <View style={[{ marginRight: dx, marginBottom: offset }, outerStyle]}>
-      {offset > 0 && <View pointerEvents="none" style={[styles.shadow, { left: dx, top: offset, right: -dx, bottom: -offset, borderRadius: radius }]} />}
-      <View style={[{ borderWidth: border, borderColor: colors.ink, borderStyle: dashed ? 'dashed' : 'solid', borderRadius: radius, backgroundColor: color, overflow: 'hidden' }, style]}>{children}</View>
+    <View style={[{ borderRadius: radius, backgroundColor: dashed ? 'transparent' : color }, lifted && shadows.md, outerStyle]}>
+      <View style={[{ borderRadius: radius, overflow: 'hidden' }, dashed && styles.dashed, style]}>{children}</View>
     </View>
   );
 }
 
 type Haptic = 'tap' | 'press' | 'select' | false;
 
-/** A pressable block that sinks into its shadow when pressed (web :active). */
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** A pressable panel that dips a little under the finger. */
 export function PressBlock({
   children,
   onPress,
   disabled,
-  offset = 5,
-  down = true,
-  radius = 14,
+  flat = false,
+  radius = radii.control,
   color = colors.white,
-  border = 2,
   style,
   outerStyle,
   accessibilityLabel,
@@ -108,9 +107,10 @@ export function PressBlock({
   accessibilityState?: { selected?: boolean; checked?: boolean; disabled?: boolean };
   testID?: string;
 }) {
-  const dx = down ? 0 : offset;
+  const pressed = useSharedValue(0);
+  const dip = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.035 * pressed.value }] }));
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={
         onPress &&
         (() => {
@@ -118,45 +118,38 @@ export function PressBlock({
           onPress();
         })
       }
+      onPressIn={() => {
+        pressed.value = withTiming(1, { duration: 90 });
+      }}
+      onPressOut={() => {
+        pressed.value = withTiming(0, { duration: 400, easing: OVERSHOOT });
+      }}
       disabled={disabled}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, ...accessibilityState }}
       testID={testID}
-      style={[{ marginRight: dx, marginBottom: offset, opacity: disabled ? 0.5 : 1 }, outerStyle]}
+      style={[{ borderRadius: radius, backgroundColor: color, opacity: disabled ? 0.5 : 1 }, !flat && shadows.sm, outerStyle, dip]}
     >
-      {({ pressed }) => (
-        <>
-          {offset > 0 && <View pointerEvents="none" style={[styles.shadow, { left: dx, top: offset, right: -dx, bottom: -offset, borderRadius: radius }]} />}
-          <View
-            style={[
-              { borderWidth: border, borderColor: colors.ink, borderRadius: radius, backgroundColor: color },
-              pressed && !disabled && { transform: [{ translateX: dx }, { translateY: offset }] },
-              style,
-            ]}
-          >
-            {children}
-          </View>
-        </>
-      )}
-    </Pressable>
+      <View style={[{ borderRadius: radius }, style]}>{children}</View>
+    </AnimatedPressable>
   );
 }
 
-type ButtonTone = 'yellow' | 'ink' | 'lime' | 'white' | 'coral' | 'sky';
+type ButtonTone = 'ink' | 'lime' | 'white' | 'coral' | 'sky';
 const TONES: Record<ButtonTone, { bg: string; fg: string }> = {
-  yellow: { bg: colors.yellow, fg: colors.ink },
   ink: { bg: colors.ink, fg: colors.white },
   lime: { bg: colors.lime, fg: colors.ink },
   white: { bg: colors.white, fg: colors.ink },
   coral: { bg: colors.coral, fg: colors.ink },
-  sky: { bg: colors.sky, fg: colors.ink },
+  sky: { bg: colors.panel, fg: colors.ink },
 };
 
+/** A capsule button; the dark ink capsule is the main action. */
 export function Button({
   label,
   onPress,
-  tone = 'yellow',
+  tone = 'ink',
   size = 'md',
   disabled,
   busy,
@@ -179,28 +172,27 @@ export function Button({
   testID?: string;
 }) {
   const { bg, fg } = TONES[tone];
-  const height = size === 'lg' ? 60 : size === 'md' ? 52 : 40;
-  const fontSize = size === 'lg' ? 20 : size === 'md' ? 16 : 13;
+  const height = size === 'lg' ? 56 : size === 'md' ? 50 : 38;
+  const fontSize = size === 'lg' ? 17 : size === 'md' ? 16 : 13.5;
   return (
     <PressBlock
       onPress={onPress}
       disabled={disabled || busy}
       color={bg}
-      offset={size === 'sm' ? 3 : size === 'md' ? 5 : 6}
-      radius={size === 'sm' ? 11 : 14}
-      border={size === 'sm' ? 2 : 3}
+      radius={height / 2}
+      flat={tone !== 'white'}
       outerStyle={style}
       accessibilityLabel={accessibilityLabel ?? label}
       testID={testID}
       haptic={haptic ?? (size === 'lg' ? 'press' : 'tap')}
-      style={[styles.buttonFace, { minHeight: height, paddingHorizontal: size === 'sm' ? 12 : 20 }]}
+      style={[styles.buttonFace, { minHeight: height, paddingHorizontal: size === 'sm' ? 15 : 22 }, tone === 'white' && styles.buttonOutline]}
     >
       {busy ? (
         <ActivityIndicator color={fg} />
       ) : (
         <>
-          <Text style={[size === 'lg' ? styles.buttonTextLg : styles.buttonText, { color: fg, fontSize }]}>{label}</Text>
-          {icon && <Icon name={icon} size={fontSize + 2} color={fg} />}
+          <Text style={[styles.buttonText, { color: fg, fontSize }]}>{label}</Text>
+          {icon && <Icon name={icon} size={fontSize + 3} color={fg} />}
         </>
       )}
     </PressBlock>
@@ -221,17 +213,30 @@ export function LinkButton({ label, onPress, color = colors.blue, disabled }: { 
 
 export function Chip({ label, color = colors.white, dashed = false, textColor = colors.ink, style }: { label: string; color?: string; dashed?: boolean; textColor?: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[styles.chip, { backgroundColor: color, borderStyle: dashed ? 'dashed' : 'solid' }, style]}>
+    <View style={[styles.chip, { backgroundColor: dashed ? 'transparent' : color }, dashed && styles.chipDashed, style]}>
       <Text style={[styles.chipText, { color: textColor }]}>{turkishCaps(label)}</Text>
     </View>
   );
 }
 
-/** A dashed note box (web .kno-page-note). */
-export function Note({ children, tone = 'plain', action }: { children: ReactNode; tone?: 'plain' | 'error' | 'success'; action?: { label: string; onPress: () => void } }) {
-  const bg = tone === 'error' ? colors.blush : tone === 'success' ? colors.mint : 'transparent';
+/** "Technology island": the category as its island's colour dot on its pale tint. */
+export function CategoryChip({ category, plain = false, style }: { category: string; /** Just the category name. */ plain?: boolean; style?: StyleProp<ViewStyle> }) {
+  const look = islands[islandFor(category)];
   return (
-    <View style={[styles.note, { backgroundColor: bg, borderStyle: tone === 'plain' ? 'dashed' : 'solid' }]} accessibilityRole={tone === 'error' ? 'alert' : undefined}>
+    <View style={[styles.category, { backgroundColor: look.tint }, style]}>
+      <View style={[styles.categoryDot, { backgroundColor: look.land }]} />
+      <Text style={styles.categoryText} numberOfLines={1}>
+        {plain ? t(category) : t('{0} island', t(category))}
+      </Text>
+    </View>
+  );
+}
+
+/** A quiet note box (web .kno-page-note). */
+export function Note({ children, tone = 'plain', action }: { children: ReactNode; tone?: 'plain' | 'error' | 'success'; action?: { label: string; onPress: () => void } }) {
+  const bg = tone === 'error' ? colors.blush : tone === 'success' ? colors.mint : '#ebf6ff';
+  return (
+    <View style={[styles.note, { backgroundColor: bg }]} accessibilityRole={tone === 'error' ? 'alert' : undefined}>
       <Text style={styles.noteText}>{children}</Text>
       {action && <LinkButton label={action.label} onPress={action.onPress} />}
     </View>
@@ -242,7 +247,7 @@ export function Field({ label, hint, style, ...props }: TextInputProps & { label
   return (
     <View style={styles.field}>
       <Label>{label}</Label>
-      <TextInput placeholderTextColor={colors.faint} {...props} accessibilityLabel={label} style={[styles.input, style]} />
+      <TextInput placeholderTextColor={colors.muted} {...props} accessibilityLabel={label} style={[styles.input, style]} />
       {hint && <Body style={styles.hint}>{hint}</Body>}
     </View>
   );
@@ -262,7 +267,7 @@ export function Skeleton({ count = 3, height = 120, label = t('Loading') }: { co
   useEffect(() => {
     pulse.value = withRepeat(withTiming(1, { duration: 750 }), -1, true);
   }, [pulse]);
-  const style = useAnimatedStyle(() => ({ opacity: 0.45 + pulse.value * 0.35 }));
+  const style = useAnimatedStyle(() => ({ opacity: 0.5 + pulse.value * 0.4 }));
   return (
     <View style={styles.skeletons} accessible accessibilityLabel={label} accessibilityRole="progressbar">
       {Array.from({ length: count }, (_, index) => (
@@ -305,18 +310,18 @@ export const AVATARS: Record<AvatarId, { label: string; color: string }> = {
   planet: { label: t('Planet'), color: AVATAR_TILE.planet },
 };
 
-const AVATAR_SIZES = { sm: 30, md: 42, lg: 56, xl: 84 } as const;
+const AVATAR_SIZES = { sm: 30, md: 38, lg: 56, xl: 84 } as const;
 
 export function Avatar({ id, size = 'md', faded = false }: { id: AvatarId | null; size?: keyof typeof AVATAR_SIZES; faded?: boolean }) {
   const avatar = id ? AVATARS[id] : undefined;
   const side = AVATAR_SIZES[size];
-  const shadow = size === 'sm' ? 2 : size === 'xl' ? 4 : 3;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: side + shadow, height: side + shadow, opacity: faded ? 0.5 : 1 }}>
-      <View style={[styles.shadow, { left: shadow, top: shadow, width: side, height: side, borderRadius: side * 0.27 }]} />
-      <View style={[styles.avatar, { width: side, height: side, borderRadius: side * 0.27, backgroundColor: avatar?.color ?? colors.white }]}>
-        {id ? <SvgXml xml={AVATAR_ART[id]} width={side - 4} height={side - 4} /> : <Text style={{ fontSize: side * 0.55, lineHeight: side * 0.72 }}>?</Text>}
-      </View>
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.avatar, { width: side, height: side, borderRadius: side / 2, backgroundColor: avatar?.color ?? colors.white, opacity: faded ? 0.5 : 1 }]}
+    >
+      {id ? <SvgXml xml={AVATAR_ART[id]} width={side} height={side} /> : <Text style={{ fontFamily: fonts.display, fontSize: side * 0.5, lineHeight: side * 0.66, color: colors.muted }}>?</Text>}
     </View>
   );
 }
@@ -356,25 +361,29 @@ const styles = StyleSheet.create({
   display: { fontFamily: fonts.display, color: colors.ink, letterSpacing: -0.6 },
   body: { fontFamily: fonts.body, color: colors.ink, fontSize: 15, lineHeight: 22 },
   strong: { fontFamily: fonts.bodyHeavy, color: colors.ink, fontSize: 15 },
-  label: { fontFamily: fonts.bodyBlack, color: colors.ink, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase' },
-  kickerFace: { paddingHorizontal: 11, paddingVertical: 6 },
-  kickerText: { fontFamily: fonts.bodyBlack, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: colors.ink },
-  shadow: { position: 'absolute', backgroundColor: colors.ink },
-  buttonFace: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  buttonText: { fontFamily: fonts.bodyHeavy },
-  buttonTextLg: { fontFamily: fonts.display, letterSpacing: -0.4 },
+  label: { fontFamily: fonts.bodyHeavy, color: colors.ink, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },
+  kickerFace: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  kickerText: { fontFamily: fonts.bodyHeavy, fontSize: 11, letterSpacing: 0.9, textTransform: 'uppercase', color: colors.ink },
+  dashed: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint },
+  buttonFace: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  buttonOutline: { borderWidth: 1, borderColor: colors.line },
+  buttonText: { fontFamily: fonts.bodyHeavy, letterSpacing: -0.1 },
   link: { fontFamily: fonts.bodyHeavy, fontSize: 14, textDecorationLine: 'underline' },
-  chip: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1.5, borderColor: colors.ink, borderRadius: 999 },
-  chipText: { fontFamily: fonts.bodyBlack, fontSize: 10, letterSpacing: 0.6, textTransform: 'uppercase' },
-  note: { gap: 8, padding: 14, borderWidth: 2, borderColor: colors.ink, borderRadius: 14 },
+  chip: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  chipDashed: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.faint },
+  chipText: { fontFamily: fonts.bodyHeavy, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' },
+  category: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, height: 28, paddingLeft: 9, paddingRight: 12, borderRadius: 14, flexShrink: 1 },
+  categoryDot: { width: 10, height: 10, borderRadius: 5 },
+  categoryText: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.ink, flexShrink: 1 },
+  note: { gap: 8, padding: 16, borderRadius: radii.control },
   noteText: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 20, color: colors.ink },
   field: { gap: 7 },
-  input: { minHeight: 52, paddingHorizontal: 14, borderWidth: 2, borderColor: colors.ink, borderRadius: 12, backgroundColor: colors.white, fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
+  input: { minHeight: 52, paddingHorizontal: 18, borderRadius: 26, backgroundColor: colors.panel, fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
   hint: { fontSize: 13, color: colors.muted },
   error: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 20, color: colors.down },
   skeletons: { gap: 14 },
-  skeleton: { justifyContent: 'flex-end', gap: 10, padding: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 18, backgroundColor: colors.stone },
-  skeletonLine: { height: 14, width: '70%', borderRadius: 7, backgroundColor: colors.faint, opacity: 0.4 },
+  skeleton: { justifyContent: 'flex-end', gap: 10, padding: 18, borderRadius: radii.card, backgroundColor: 'rgba(255,255,255,0.7)' },
+  skeletonLine: { height: 14, width: '70%', borderRadius: 7, backgroundColor: colors.panel },
   skeletonShort: { width: '40%' },
-  avatar: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.ink, overflow: 'hidden' },
+  avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

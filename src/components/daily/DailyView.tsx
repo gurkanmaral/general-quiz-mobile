@@ -12,7 +12,8 @@ import { useProgress } from '@/lib/progress';
 import { buildShareText, shareText, webHome } from '@/lib/share';
 import { AnswerOption, type OptionState } from '@/components/AnswerOption';
 import { ReportQuestion } from '@/components/ReportQuestion';
-import { Block, Body, Button, Chip, Display, ErrorText, Icon, Kicker, Label, LinkButton, PressBlock, Skeleton } from '@/ui/kit';
+import { Block, Body, Button, CategoryChip, Display, ErrorText, Icon, Kicker, Label, LinkButton, PressBlock, Skeleton } from '@/ui/kit';
+import { Rise } from '@/ui/motion';
 import { colors, fonts } from '@/ui/theme';
 import { LOCALE, t } from '@/lib/translate';
 
@@ -27,12 +28,12 @@ const open = (url: string) => void WebBrowser.openBrowserAsync(url);
  * One Daily (Today, or a Library day): the cast, the question, the answer, then the story behind it.
  * Same behaviour as the web's Daily page (FR-1–FR-3, FR-6–FR-10).
  */
-export function DailyView({ viewKey, onScrollTo }: { viewKey: string; onScrollTo?: (y: number) => void }) {
+export function DailyView({ viewKey, onScrollTo, onCategory }: { viewKey: string; onScrollTo?: (y: number) => void; /** Tells the map which island this day lands on. */ onCategory?: (category: string) => void }) {
   const { history } = useProgress();
   const daily = useDailyQuestion(viewKey, history.plays[viewKey]?.questionId);
-  if (daily.status === 'ready') return <LoadedDaily key={daily.question.id} viewKey={viewKey} question={daily.question} onScrollTo={onScrollTo} />;
+  if (daily.status === 'ready') return <LoadedDaily key={daily.question.id} viewKey={viewKey} question={daily.question} onScrollTo={onScrollTo} onCategory={onCategory} />;
   return (
-    <Block offset={8} radius={26} border={3} style={styles.pending}>
+    <View style={styles.pending}>
       {daily.status === 'loading' ? (
         <Skeleton count={1} height={300} label={t("Loading today's question")} />
       ) : (
@@ -42,12 +43,15 @@ export function DailyView({ viewKey, onScrollTo }: { viewKey: string; onScrollTo
           {!daily.notScheduled && <Button label={t('Try again')} onPress={daily.retry} />}
         </>
       )}
-    </Block>
+    </View>
   );
 }
 
+/** The sheet's content arrives after the sheet itself, one piece after another. */
+const riseDelay = (step: number) => 900 + step * 80;
+
 /** The Daily once its question has arrived from the backend. */
-function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; question: KnowledgeQuestion; onScrollTo?: (y: number) => void }) {
+function LoadedDaily({ viewKey, question, onScrollTo, onCategory }: { viewKey: string; question: KnowledgeQuestion; onScrollTo?: (y: number) => void; onCategory?: (category: string) => void }) {
   const account = useAccount();
   const progress = useProgress();
   const { history, today } = progress;
@@ -64,6 +68,10 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
   useEffect(() => {
     setSelected(previous?.selectedIndex ?? null);
   }, [viewKey, question.id, previous?.selectedIndex]);
+
+  useEffect(() => {
+    onCategory?.(question.category);
+  }, [onCategory, question.category]);
 
   const countsIfPlayedToday = countsForStreak({ dailyDate: viewKey, playedOn: today });
   const issue = issueNumber(history, viewKey);
@@ -102,26 +110,29 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
 
   return (
     <View style={styles.root}>
-      <Block offset={8} radius={26} border={3} style={styles.card}>
-        <View style={styles.panel}>
-          <View style={styles.meta}>
-            <Chip label={t(question.category)} color={colors.sky} />
-            <View style={styles.metaEnd}>
-              <Label style={styles.metaDate}>{isToday ? t('Today') : shortDate}</Label>
-            </View>
-          </View>
+      <View style={styles.panel}>
+        <Rise delay={riseDelay(0)} style={styles.meta}>
+          <CategoryChip category={question.category} />
+          <Text style={styles.metaDate}>{isToday ? t('Daily question') : shortDate}</Text>
+        </Rise>
+        <Rise delay={riseDelay(1)} style={styles.ask}>
           <Text style={styles.eyebrow}>{question.eyebrow}</Text>
           <Display style={styles.question} accessibilityRole="header">
             {question.question}
           </Display>
-          <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
-            {question.options.map((option, index) => (
-              <AnswerOption key={option} index={index} label={option} state={optionState(index)} disabled={submitted} onPress={() => setSelected(index)} />
-            ))}
-          </View>
+        </Rise>
+        <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
+          {question.options.map((option, index) => (
+            <Rise key={option} delay={riseDelay(2 + index)}>
+              <AnswerOption index={index} label={option} state={optionState(index)} picked={selected === index} disabled={submitted} onPress={() => setSelected(index)} />
+            </Rise>
+          ))}
+        </View>
+        <Rise delay={riseDelay(6)}>
           {!submitted ? (
             <View style={styles.submitArea}>
               <Button label={saving ? t('Saving…') : t('Reveal the answer')} icon="arrow" size="lg" busy={saving} disabled={selected === null || !answerable} onPress={() => void submit()} />
+              {!progress.error && <Text style={styles.next}>{t('Next: the story behind the answer')}</Text>}
               {progress.error ? (
                 <View style={styles.noteRow}>
                   <ErrorText>{progress.error}</ErrorText>
@@ -135,7 +146,7 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
             </View>
           ) : (
             <Animated.View entering={FadeInDown.springify().damping(14)}>
-              <Block offset={5} down radius={14} color={correct ? colors.correct : colors.blush} style={styles.result}>
+              <Block flat color={correct ? colors.correct : colors.blush} style={styles.result}>
                 <Display style={styles.resultLine} accessibilityLiveRegion="polite">
                   {correct ? t('You got it.') : t('Not this time—but now you know.')}
                 </Display>
@@ -152,8 +163,8 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
               </Block>
             </Animated.View>
           )}
-        </View>
-      </Block>
+        </Rise>
+      </View>
 
       {submitted && (
         <Animated.View
@@ -164,7 +175,7 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
           }}
         >
           <View style={styles.storyHead}>
-            <Kicker>{t('The story behind the answer')}</Kicker>
+            <Kicker color={colors.cream}>{t('The story behind the answer')}</Kicker>
             <Display style={styles.answerTitle}>{question.answerTitle}</Display>
             <Body style={styles.summary}>{question.summary}</Body>
             <ReportQuestion key={question.id} questionSlug={question.id} source="daily" returnTo={isToday ? '/' : `/day/${viewKey}`} />
@@ -173,7 +184,7 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
           <View style={styles.facts}>
             {question.facts.map((fact, index) => (
               <Animated.View key={fact.label} entering={FadeInDown.delay(150 + index * 110).springify().damping(15)}>
-                <Block offset={5} radius={18} color={[colors.cream, colors.violet, colors.mint][index % 3]} style={styles.fact}>
+                <Block flat color={[colors.cream, colors.violet, colors.mint][index % 3]} style={styles.fact}>
                   <Label language={question.language}>{fact.label}</Label>
                   <Display style={styles.factValue}>{fact.value}</Display>
                   <Body style={styles.factDetail}>{fact.detail}</Body>
@@ -189,7 +200,7 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
           </View>
           <View style={styles.more}>
             {question.video && (
-              <PressBlock offset={6} down={false} radius={18} color={colors.coral} onPress={() => open(question.video!.url)} accessibilityRole="link" style={styles.watch}>
+              <PressBlock flat radius={24} color={colors.coral} onPress={() => open(question.video!.url)} accessibilityRole="link" style={styles.watch}>
                 <View style={styles.watchIcon}>
                   <Icon name="play" size={22} color={colors.white} />
                 </View>
@@ -200,8 +211,8 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
                 </View>
               </PressBlock>
             )}
-            {question.video && channelUrl && <Resource small={t('Creator to follow')} title={question.video.creator} cta={t('Explore the channel')} color={colors.yellow} onPress={() => open(channelUrl)} />}
-            <Resource small={t('Primary reading')} title={question.sourceLabel} cta={t('Read the source')} color={colors.white} onPress={() => open(question.sourceUrl)} />
+            {question.video && channelUrl && <Resource small={t('Creator to follow')} title={question.video.creator} cta={t('Explore the channel')} color={colors.cream} onPress={() => open(channelUrl)} />}
+            <Resource small={t('Primary reading')} title={question.sourceLabel} cta={t('Read the source')} color={colors.panel} onPress={() => open(question.sourceUrl)} />
             <Resource small={t('More perspectives')} title={t('Explore this topic')} cta={t('Search YouTube')} color={colors.sky} onPress={() => open(youtubeSearchUrl(`${question.answerTitle} explained ${question.category}`))} />
           </View>
         </Animated.View>
@@ -212,7 +223,7 @@ function LoadedDaily({ viewKey, question, onScrollTo }: { viewKey: string; quest
 
 function Resource({ small, title, cta, color, onPress }: { small: string; title: string; cta: string; color: string; onPress: () => void }) {
   return (
-    <PressBlock offset={5} down={false} radius={16} color={color} onPress={onPress} accessibilityRole="link" style={styles.resource}>
+    <PressBlock flat radius={24} color={color} onPress={onPress} accessibilityRole="link" style={styles.resource}>
       <Label style={styles.watchSmall}>{small}</Label>
       <Display style={styles.resourceTitle}>{title}</Display>
       <Text style={styles.resourceCta}>{cta} →</Text>
@@ -221,43 +232,43 @@ function Resource({ small, title, cta, color, onPress }: { small: string; title:
 }
 
 const styles = StyleSheet.create({
-  root: { gap: 26 },
-  pending: { padding: 18, gap: 12 },
+  root: { gap: 30 },
+  pending: { gap: 12 },
   pendingTitle: { fontSize: 26, lineHeight: 29, letterSpacing: -1 },
-  card: { overflow: 'hidden' },
-  panel: { padding: 18, gap: 14 },
+  panel: { gap: 12 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  metaEnd: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  metaDate: { color: colors.muted },
+  metaDate: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.muted },
+  ask: { gap: 4 },
   eyebrow: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.muted },
-  question: { fontSize: 29, lineHeight: 32, letterSpacing: -1.3 },
-  options: { gap: 6, marginTop: 4 },
-  submitArea: { gap: 10, marginTop: 6 },
+  question: { fontSize: 25, lineHeight: 28, letterSpacing: -1 },
+  options: { gap: 7 },
+  submitArea: { gap: 10, marginTop: 2 },
+  next: { textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted },
   noteRow: { gap: 6 },
   lateNote: { fontSize: 13, lineHeight: 19, color: colors.muted },
-  result: { gap: 12, padding: 16 },
-  resultLine: { fontSize: 22, lineHeight: 26 },
+  result: { gap: 12, padding: 18 },
+  resultLine: { fontSize: 22, lineHeight: 26, letterSpacing: -0.8 },
   resultActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   saveStreak: { gap: 4 },
   saveStreakText: { fontSize: 14 },
   story: { gap: 22 },
   storyHead: { gap: 12, alignItems: 'flex-start' },
-  answerTitle: { fontSize: 40, lineHeight: 44, letterSpacing: -2.4 },
+  answerTitle: { fontSize: 36, lineHeight: 39, letterSpacing: -1.4 },
   summary: { fontSize: 17, lineHeight: 26 },
-  facts: { gap: 14 },
+  facts: { gap: 12 },
   fact: { gap: 6, padding: 18 },
-  factValue: { fontSize: 34, letterSpacing: -1.6 },
+  factValue: { fontSize: 32, lineHeight: 36, letterSpacing: -1.2 },
   factDetail: { fontSize: 14, lineHeight: 20 },
   exploreHead: { gap: 10, alignItems: 'flex-start' },
-  exploreTitle: { fontSize: 32, lineHeight: 35, letterSpacing: -1.6 },
-  more: { gap: 14 },
+  exploreTitle: { fontSize: 30, lineHeight: 33, letterSpacing: -1.2 },
+  more: { gap: 12 },
   watch: { flexDirection: 'row', gap: 14, padding: 18, alignItems: 'center' },
-  watchIcon: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  watchIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   watchBody: { flex: 1, gap: 4 },
   watchSmall: { fontSize: 10 },
-  watchTitle: { fontSize: 22, lineHeight: 25 },
+  watchTitle: { fontSize: 21, lineHeight: 24, letterSpacing: -0.7 },
   watchCta: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.ink },
   resource: { gap: 6, padding: 18 },
-  resourceTitle: { fontSize: 21, lineHeight: 24 },
+  resourceTitle: { fontSize: 20, lineHeight: 23, letterSpacing: -0.6 },
   resourceCta: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.blue },
 });

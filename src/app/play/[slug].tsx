@@ -106,7 +106,7 @@ export default function SoloGameScreen() {
   if (!ready) {
     return (
       <Screen header={back}>
-        <Block offset={8} radius={24} border={3} style={styles.card}>
+        <Block radius={28} style={styles.card}>
           <Kicker>{t('Solo game')}</Kicker>
           <Display style={styles.h1}>{t('Sign in to play')}</Display>
           <Body>{t('Quizzes keep your record, badges and titles on your account. The Daily stays free without one.')}</Body>
@@ -128,7 +128,7 @@ export default function SoloGameScreen() {
       phase.name === 'replaced' ? t('This game was replaced by a newer one (maybe on another device).') : phase.notFound ? t("This quiz isn't available.") : t("Couldn't start the game. Check your connection and try again.");
     return (
       <Screen header={back}>
-        <Block offset={8} radius={24} border={3} style={styles.card}>
+        <Block radius={28} style={styles.card}>
           <ErrorText>{message}</ErrorText>
           {!(phase.name === 'startFailed' && phase.notFound) && <Button label={phase.name === 'replaced' ? t('Start a new game') : t('Try again')} onPress={playAgain} />}
           <LinkButton label={t('Back to Quizzes')} onPress={() => router.navigate('/quizzes')} />
@@ -152,7 +152,7 @@ export default function SoloGameScreen() {
           </>
         }
       >
-        <Block offset={8} radius={24} border={3} style={styles.card}>
+        <Block radius={28} style={styles.card}>
           <Kicker color={accent}>{title}</Kicker>
           <Animated.View entering={ZoomIn.springify().damping(11)} style={styles.scoreRow} accessible accessibilityLabel={t('{0} out of {1}', result.score, result.total)}>
             <Text style={styles.score}>{result.score}</Text>
@@ -214,11 +214,11 @@ export default function SoloGameScreen() {
             <Button label={saving ? t('Saving…') : selected === null ? t('Pick an answer') : t('Check answer')} icon="arrow" size="lg" busy={saving} disabled={selected === null} onPress={() => void submit()} />
           </>
         ) : (
-          <Button label={reveal.result ? t('See your result') : t('Next question')} icon="arrow" size="lg" tone={reveal.correct ? 'lime' : 'yellow'} onPress={next} />
+          <Button label={reveal.result ? t('See your result') : t('Next question')} icon="arrow" size="lg" tone={reveal.correct ? 'lime' : 'ink'} onPress={next} />
         )
       }
     >
-      <Block offset={8} radius={24} border={3} style={styles.card}>
+      <Block radius={28} style={styles.card}>
         <View style={styles.meta}>
           <Chip label={title} color={accent} />
         </View>
@@ -232,7 +232,7 @@ export default function SoloGameScreen() {
           </Display>
           <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
             {question.options.map((option, optionIndex) => (
-              <AnswerOption key={`${question.slug}-${optionIndex}`} index={optionIndex} label={localize(option)} state={optionState(optionIndex)} disabled={reveal !== null || saving} onPress={() => setSelected(optionIndex)} />
+              <AnswerOption key={`${question.slug}-${optionIndex}`} index={optionIndex} label={localize(option)} state={optionState(optionIndex)} picked={selected === optionIndex} disabled={reveal !== null || saving} onPress={() => setSelected(optionIndex)} />
             ))}
           </View>
         </Animated.View>
@@ -243,7 +243,7 @@ export default function SoloGameScreen() {
               revealY.current = event.nativeEvent.layout.y;
             }}
           >
-            <Block offset={5} down radius={16} color={reveal.correct ? colors.correct : colors.blush} style={styles.reveal}>
+            <Block flat color={reveal.correct ? colors.correct : colors.blush} style={styles.reveal}>
               <Text style={styles.verdict} accessibilityLiveRegion="polite">
                 {reveal.correct ? t('✓ Correct') : t('× Not quite')} · {reveal.score} / {total}
               </Text>
@@ -269,15 +269,15 @@ export default function SoloGameScreen() {
 
 const styles = StyleSheet.create({
   card: { padding: 18, gap: 14 },
-  h1: { fontSize: 38, lineHeight: 42, letterSpacing: -2 },
+  h1: { fontSize: 38, lineHeight: 42, letterSpacing: -1.4 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   count: { fontFamily: fonts.display, fontSize: 18, color: colors.ink },
-  progress: { height: 10, overflow: 'hidden', borderWidth: 2, borderColor: colors.ink, borderRadius: 999, backgroundColor: colors.panel },
+  progress: { height: 10, overflow: 'hidden', borderRadius: 999, backgroundColor: colors.white },
   progressFill: { height: '100%', backgroundColor: colors.blue },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   eyebrow: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.muted },
   questionBlock: { gap: 14 },
-  question: { fontSize: 27, lineHeight: 30, letterSpacing: -1.2 },
+  question: { fontSize: 27, lineHeight: 30, letterSpacing: -0.8 },
   options: { gap: 6 },
   gameTop: { gap: 10 },
   reveal: { gap: 10, padding: 16 },
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   fact: { gap: 2 },
   bold: { fontFamily: fonts.bodyHeavy },
   scoreRow: { flexDirection: 'row', alignItems: 'baseline' },
-  score: { fontFamily: fonts.display, fontSize: 110, lineHeight: 112, letterSpacing: -6, color: colors.ink },
+  score: { fontFamily: fonts.display, fontSize: 110, lineHeight: 112, letterSpacing: -4.1, color: colors.ink },
   scoreTotal: { fontFamily: fonts.display, fontSize: 44, color: colors.faint },
   resultLine: { fontSize: 24, lineHeight: 28 },
   record: { fontSize: 14, lineHeight: 20 },

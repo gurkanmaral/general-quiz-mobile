@@ -4,7 +4,7 @@ import { STREAK_REPAIR_DAYS, countsForStreak } from '@/shared';
 import { useDailyQuestions } from '@/lib/dailyContent';
 import { localDateKey } from '@/lib/knowledge';
 import { useProgress } from '@/lib/progress';
-import { Block, Body, Chip, Display, Kicker, PressBlock } from '@/ui/kit';
+import { Block, Body, CategoryChip, Chip, Display, Icon, Kicker, PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
 import { LOCALE, t, turkishCaps } from '@/lib/translate';
 
@@ -44,10 +44,9 @@ export function WeekStrip() {
       <View style={styles.week}>
         {days.map((day) => (
           <View key={day.key} style={styles.dayOuter} accessible accessibilityLabel={`${day.label} ${day.day}: ${day.done ? 'played' : day.missed ? 'missed' : 'today'}`}>
-            {!day.missed && <View style={styles.dayShadow} />}
             <View style={[styles.day, day.isToday && styles.dayToday, day.done && styles.dayDone, day.missed && styles.dayMissed]}>
-              <Text style={styles.dayLabel}>{turkishCaps(day.label)}</Text>
-              <Text style={[styles.dayNumber, day.missed && styles.dayStruck]}>{day.done ? '✓' : day.day}</Text>
+              <Text style={[styles.dayLabel, day.isToday && !day.done && styles.onInk]}>{turkishCaps(day.label)}</Text>
+              {day.done ? <Icon name="check" size={24} strokeWidth={2.6} /> : <Text style={[styles.dayNumber, day.missed && styles.dayStruck, day.isToday && styles.onInk]}>{day.day}</Text>}
             </View>
           </View>
         ))}
@@ -80,9 +79,9 @@ export function LibraryList() {
       </View>
       <View style={styles.cards}>
         {days.map(({ date, key, item, record, onTime, tooLate }) => (
-          <PressBlock key={key} offset={5} down={false} radius={17} color={tooLate ? colors.panel : colors.white} onPress={() => router.push(`/day/${key}`)} accessibilityRole="link" style={styles.card}>
+          <PressBlock key={key} radius={24} color={tooLate ? colors.shallow : colors.white} onPress={() => router.push(`/day/${key}`)} accessibilityRole="link" style={styles.card}>
             <View style={styles.cardMeta}>
-              <Chip label={item ? t(item.category) : '···'} color={colors.sky} />
+              {item ? <CategoryChip category={item.category} /> : <Chip label="···" color={colors.panel} />}
               <Text style={styles.cardDate}>{shortDate.format(date)}</Text>
             </View>
             <Display style={styles.cardTitle}>{item?.eyebrow ?? t('Loading…')}</Display>
@@ -102,7 +101,7 @@ export function LibraryList() {
 export function StreakCard() {
   const { streak } = useProgress();
   return (
-    <Block offset={6} radius={20} color={streak.current > 0 ? colors.cream : colors.white} style={styles.streakCard}>
+    <Block color={streak.current > 0 ? colors.cream : colors.white} style={styles.streakCard}>
       <Text style={styles.streakFlame}>🔥</Text>
       <View style={styles.streakBody}>
         <Display style={styles.streakNumber}>{t('{0}-day streak', streak.current)}</Display>
@@ -115,30 +114,31 @@ export function StreakCard() {
 const styles = StyleSheet.create({
   section: { gap: 16 },
   head: { gap: 10, alignItems: 'flex-start' },
-  title: { fontSize: 40, lineHeight: 44, letterSpacing: -2.4 },
+  title: { fontSize: 36, lineHeight: 40, letterSpacing: -1.4 },
   lead: { fontSize: 14, lineHeight: 20, color: colors.muted },
   week: { flexDirection: 'row', gap: 8 },
-  dayOuter: { flex: 1, height: 92 },
-  dayShadow: { position: 'absolute', left: 3, top: 3, right: -3, bottom: -3, borderRadius: 12, backgroundColor: colors.ink },
-  day: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 2, borderColor: colors.ink, borderRadius: 12, backgroundColor: colors.white },
-  dayToday: { backgroundColor: colors.sky },
+  // Opaque sea under every tile: iOS drops the fill of a dashed-border view, so the wave ticks showed through.
+  dayOuter: { flex: 1, height: 88, borderRadius: 20, backgroundColor: colors.paper },
+  day: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 20, backgroundColor: colors.white },
+  dayToday: { backgroundColor: colors.ink },
   dayDone: { backgroundColor: colors.lime },
-  dayMissed: { borderStyle: 'dashed', backgroundColor: 'transparent', opacity: 0.55 },
-  dayLabel: { fontFamily: fonts.bodyBlack, fontSize: 10, textTransform: 'uppercase', color: colors.ink },
-  dayNumber: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
-  dayStruck: { textDecorationLine: 'line-through' },
-  cards: { gap: 14 },
+  dayMissed: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, backgroundColor: 'transparent' },
+  onInk: { color: colors.white },
+  dayLabel: { fontFamily: fonts.bodyHeavy, fontSize: 10, textTransform: 'uppercase', color: colors.ink },
+  dayNumber: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: colors.ink },
+  dayStruck: { textDecorationLine: 'line-through', color: colors.muted },
+  cards: { gap: 12 },
   card: { gap: 12, padding: 18 },
-  cardMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   cardDate: { fontFamily: fonts.bodyHeavy, fontSize: 12, color: colors.muted },
-  cardTitle: { fontSize: 22, lineHeight: 25 },
-  status: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1.5, borderColor: colors.ink, borderRadius: 999, backgroundColor: colors.yellow },
-  statusRight: { backgroundColor: colors.lime },
+  cardTitle: { fontSize: 21, lineHeight: 24, letterSpacing: -0.7 },
+  status: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.panel },
+  statusRight: { backgroundColor: colors.correct },
   statusWrong: { backgroundColor: colors.blush },
-  statusLate: { backgroundColor: 'transparent', borderStyle: 'dashed' },
+  statusLate: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.faint },
   statusText: { fontFamily: fonts.bodyHeavy, fontSize: 12, color: colors.ink },
   streakCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
-  streakFlame: { fontSize: 40 },
+  streakFlame: { fontSize: 36 },
   streakBody: { flex: 1, gap: 4 },
-  streakNumber: { fontSize: 26 },
+  streakNumber: { fontSize: 24, letterSpacing: -0.8 },
 });

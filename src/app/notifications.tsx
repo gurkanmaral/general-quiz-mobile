@@ -48,7 +48,7 @@ export default function NotificationsScreen() {
       {items && items.length === 0 && <Note>{t('Nothing yet. Friend Requests, Nudges and Lobby Invites show up here.')}</Note>}
       {items?.map((item, index) => (
         <Animated.View key={item.id} entering={FadeInDown.delay(index * 40).springify().damping(16)}>
-          <PressBlock offset={4} down={false} radius={16} color={item.read ? colors.white : colors.cream} onPress={() => router.push(notificationTarget(item) as Href)} accessibilityRole="link" style={styles.item}>
+          <PressBlock radius={24} color={item.read ? colors.white : colors.cream} onPress={() => router.push(notificationTarget(item) as Href)} accessibilityRole="link" style={styles.item}>
             <Avatar id={item.actor.avatar} />
             <View style={styles.body}>
               <Body style={styles.text}>{notificationText(item)}</Body>
@@ -68,5 +68,5 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: 3 },
   text: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 21 },
   time: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.muted },
-  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.coral },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.coral },
 });

@@ -61,7 +61,7 @@ export function LiveStandings({ state }: { state: LobbyState }) {
   const revealing = state.phase === 'reveal';
   const step = state.question ?? state.reveal;
   return (
-    <Block offset={7} radius={22} border={3} style={styles.standings}>
+    <Block radius={28} style={styles.standings}>
       <View style={styles.standingsHead}>
         <Display style={styles.standingsTitle}>{t('Standings')}</Display>
         {step && (
@@ -177,7 +177,7 @@ export function QuestionView({ state, send }: { state: LobbyState; send: Send })
     if (!ack.ok && ack.code !== 'lobby.alreadyAnswered') setPicked(null);
   };
   return (
-    <Block offset={8} radius={24} border={3} style={styles.card}>
+    <Block radius={28} style={styles.card}>
       <View style={styles.meta}>
         <Chip label={t('Question {0} / {1}', question.index + 1, question.total)} color={colors.sky} />
       </View>
@@ -213,7 +213,7 @@ export function RevealView({ state }: { state: LobbyState }) {
     else haptics.wrong();
   }, [correct]);
   return (
-    <Block offset={8} radius={24} border={3} style={styles.card}>
+    <Block radius={28} style={styles.card}>
       <View style={styles.meta}>
         <Chip label={t('Question {0} / {1}', reveal.index + 1, reveal.total)} color={colors.sky} />
         <Label style={styles.muted}>{reveal.index + 1 === reveal.total ? t('Final results next') : t('Next question soon')}</Label>
@@ -221,11 +221,11 @@ export function RevealView({ state }: { state: LobbyState }) {
       <Display style={styles.question}>{localize(reveal.text)}</Display>
       <View style={styles.options}>
         {reveal.options.map((option, index) => (
-          <AnswerOption key={index} index={index} label={localize(option)} state={optionState(index)} disabled />
+          <AnswerOption key={index} index={index} label={localize(option)} state={optionState(index)} picked={mine?.selectedIndex === index} disabled />
         ))}
       </View>
       <Animated.View entering={FadeInDown.springify().damping(15)}>
-        <Block offset={5} down radius={16} color={mine?.correct ? colors.correct : colors.blush} style={styles.reveal}>
+        <Block flat color={mine?.correct ? colors.correct : colors.blush} style={styles.reveal}>
           <Text style={styles.verdict} accessibilityLiveRegion="polite">
             {mine?.correct ? t('+{0} points!', mine.points) : mine?.selectedIndex === null ? t("Time's up — 0 points.") : t('Not this time — 0 points.')}
           </Text>
@@ -254,10 +254,10 @@ export function PodiumView({ state }: { state: LobbyState }) {
   const mine = ranking.find((row) => row.userId === state.me);
   const top = [ranking[1], ranking[0], ranking[2]].filter((row): row is (typeof ranking)[number] => Boolean(row));
   const heights: Record<number, number> = { 1: 150, 2: 118, 3: 98 };
-  const steps: Record<number, string> = { 1: colors.yellow, 2: colors.sky, 3: colors.blush };
+  const steps: Record<number, string> = { 1: colors.cream, 2: colors.sky, 3: colors.blush };
   return (
     <View style={styles.podiumRoot}>
-      <Block offset={8} radius={24} border={3} style={styles.card}>
+      <Block radius={28} style={styles.card}>
         <Kicker>{t('Final results · {0}', localize(state.quiz.title))}</Kicker>
         <Display style={styles.podiumTitle}>{mine?.rank === 1 ? t('You won!') : mine ? mine.rank === 2 ? t('You came 2nd') : mine.rank === 3 ? t('You came 3rd') : t('You came {0}th', mine.rank) : t('Podium')}</Display>
         <View style={styles.podium} accessibilityLabel={t('Podium')}>
@@ -307,37 +307,37 @@ const styles = StyleSheet.create({
   card: { padding: 18, gap: 14 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   muted: { color: colors.muted },
-  timer: { minWidth: 52, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.ink, borderRadius: 10, backgroundColor: colors.white },
+  timer: { minWidth: 56, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: colors.white },
   timerLow: { backgroundColor: colors.coral },
   timerText: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
-  progress: { height: 10, overflow: 'hidden', borderWidth: 2, borderColor: colors.ink, borderRadius: 999, backgroundColor: colors.panel },
+  progress: { height: 10, overflow: 'hidden', borderRadius: 999, backgroundColor: colors.white },
   progressFill: { height: '100%', backgroundColor: colors.blue },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   eyebrow: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.muted },
   questionBlock: { gap: 14 },
-  question: { fontSize: 27, lineHeight: 30, letterSpacing: -1.2 },
+  question: { fontSize: 27, lineHeight: 30, letterSpacing: -0.8 },
   options: { gap: 6 },
   reveal: { gap: 10, padding: 16 },
   verdict: { fontFamily: fonts.bodyBlack, fontSize: 16, color: colors.ink },
   answerTitle: { fontSize: 24, lineHeight: 27 },
-  tracker: { gap: 12, padding: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink, borderRadius: 16 },
-  trackerAll: { borderStyle: 'solid', backgroundColor: colors.mint },
+  tracker: { gap: 12, padding: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 20 },
+  trackerAll: { borderColor: 'transparent', backgroundColor: colors.mint },
   faces: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  check: { position: 'absolute', right: -6, bottom: -6, width: 17, height: 17, borderRadius: 9, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
+  check: { position: 'absolute', right: -6, bottom: -6, width: 17, height: 17, borderRadius: 9, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
   checkText: { fontFamily: fonts.bodyBlack, fontSize: 10, color: colors.ink },
-  meter: { height: 10, overflow: 'hidden', borderWidth: 2, borderColor: colors.ink, borderRadius: 999, backgroundColor: colors.paper },
+  meter: { height: 10, overflow: 'hidden', borderRadius: 999, backgroundColor: colors.panel },
   meterFill: { height: '100%', backgroundColor: colors.lime },
   trackerLine: { fontFamily: fonts.bodyHeavy, fontSize: 15, color: colors.ink },
   standings: { padding: 16, gap: 12 },
   standingsHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  standingsTitle: { fontSize: 24, letterSpacing: -1 },
+  standingsTitle: { fontSize: 24, letterSpacing: -0.7 },
   standingsList: { gap: 9 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9, borderWidth: 2, borderColor: colors.ink, borderRadius: 14, backgroundColor: colors.white },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9, borderRadius: 18, backgroundColor: colors.panel },
   rowMe: { backgroundColor: colors.cream },
-  rowUp: { borderColor: colors.up, borderWidth: 3 },
-  rowOffline: { opacity: 0.55, borderStyle: 'dashed' },
-  rank: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.ink, borderRadius: 8, backgroundColor: colors.sky },
-  rankFirst: { backgroundColor: colors.yellow },
+  rowUp: { backgroundColor: colors.correct },
+  rowOffline: { opacity: 0.55 },
+  rank: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.white },
+  rankFirst: { backgroundColor: colors.cream },
   rankText: { fontFamily: fonts.display, fontSize: 14, color: colors.ink },
   rowName: { flex: 1, gap: 4, alignItems: 'flex-start' },
   rowUser: { fontFamily: fonts.display, fontSize: 16, color: colors.ink },
@@ -346,17 +346,17 @@ const styles = StyleSheet.create({
   score: { fontFamily: fonts.display, fontSize: 21, color: colors.ink },
   move: { fontFamily: fonts.bodyBlack, fontSize: 11 },
   podiumRoot: { gap: 22 },
-  podiumTitle: { fontSize: 40, lineHeight: 44, letterSpacing: -2.2 },
+  podiumTitle: { fontSize: 40, lineHeight: 44, letterSpacing: -1.5 },
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 6 },
   podiumCol: { flex: 1, alignItems: 'center', gap: 6 },
   podiumName: { fontFamily: fonts.display, fontSize: 15, color: colors.ink, maxWidth: '100%' },
-  step: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12, borderWidth: 3, borderColor: colors.ink, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 },
-  place: { position: 'absolute', top: -16, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  step: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: 10, borderBottomRightRadius: 10 },
+  place: { position: 'absolute', top: -16, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   placeText: { fontFamily: fonts.display, fontSize: 15, color: colors.ink },
   stepScore: { fontFamily: fonts.display, fontSize: 18, color: colors.ink },
   rankingTitle: { fontSize: 22, marginTop: 8 },
   ranking: { gap: 8 },
-  rankingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderWidth: 2, borderColor: colors.ink, borderRadius: 12, backgroundColor: colors.white },
+  rankingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 18, backgroundColor: colors.panel },
   rankingSub: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.blue },
   podiumActions: { gap: 10 },
   center: { textAlign: 'center' },

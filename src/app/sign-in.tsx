@@ -241,7 +241,7 @@ export default function SignInScreen() {
             {TITLES[step]}
           </Display>
           {canClose && (
-            <PressBlock offset={3} radius={12} onPress={() => router.back()} accessibilityLabel={t('Close')} style={styles.close}>
+            <PressBlock flat color={colors.panel} radius={20} onPress={() => router.back()} accessibilityLabel={t('Close')} style={styles.close}>
               <Icon name="close" size={18} />
             </PressBlock>
           )}
@@ -268,16 +268,16 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.white },
   content: { padding: 22, gap: 16 },
-  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.faint, marginBottom: 4 },
+  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.paper, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  title: { flex: 1, fontSize: 32, lineHeight: 35, letterSpacing: -1.8 },
+  title: { flex: 1, fontSize: 32, lineHeight: 35, letterSpacing: -1.2 },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   form: { gap: 14 },
   bold: { fontFamily: fonts.bodyHeavy },
-  code: { height: 64, borderWidth: 3, borderColor: colors.ink, borderRadius: 14, backgroundColor: colors.white, textAlign: 'center', fontFamily: fonts.display, fontSize: 30, letterSpacing: 12, color: colors.ink },
+  code: { height: 64, borderRadius: 24, backgroundColor: colors.panel, textAlign: 'center', fontFamily: fonts.display, fontSize: 30, letterSpacing: 12, color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   avatars: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  avatarOption: { padding: 7, borderWidth: 2, borderColor: 'transparent', borderRadius: 16 },
-  avatarSelected: { borderColor: colors.ink, backgroundColor: colors.panel, borderBottomWidth: 5, borderBottomColor: colors.blue },
+  avatarOption: { padding: 4, borderWidth: 3, borderColor: 'transparent', borderRadius: 999 },
+  avatarSelected: { borderColor: colors.blue },
   switch: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
 });

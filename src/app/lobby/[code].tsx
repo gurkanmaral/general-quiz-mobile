@@ -60,7 +60,7 @@ export default function LobbyScreen() {
       {connection.status === 'joining' && connection.trouble && <Note tone="error" action={{ label: t('Try again'), onPress: retry }}>{t("Couldn't connect to the Lobby. Check your connection.")}</Note>}
       {connection.status === 'joining' && !connection.trouble && <Skeleton count={2} height={200} label={t('Joining Lobby {0}', code)} />}
       {connection.status === 'gone' && (
-        <Block offset={8} radius={24} border={3} style={{ padding: 18, gap: 14 }}>
+        <Block radius={28} style={{ padding: 18, gap: 14 }}>
           <ErrorText>{connection.message}</ErrorText>
           <Button label={t('Back to Lobby')} tone="white" onPress={() => router.navigate('/lobby')} />
         </Block>

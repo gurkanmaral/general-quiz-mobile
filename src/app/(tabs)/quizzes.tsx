@@ -9,25 +9,15 @@ import { storage } from '@/lib/storage';
 import { AwardChips } from '@/components/Unlocks';
 import { percent } from '@/lib/format';
 import { AppHeader, Screen } from '@/ui/Screen';
-import { Block, Body, Button, Chip, Display, Kicker, Note, PageTitle, PressBlock, Skeleton } from '@/ui/kit';
-import { accents, colors, fonts } from '@/ui/theme';
+import { Block, Body, Button, CategoryChip, Display, Icon, Kicker, Note, PageTitle, PressBlock, Skeleton } from '@/ui/kit';
+import { Island } from '@/ui/islands/Island';
+import { accents, colors, fonts, islandFor, islands } from '@/ui/theme';
 import { localize, t, tx } from '@/lib/translate';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; quizzes: QuizSummary[] };
 type Category = (typeof QUESTION_CATEGORIES)[number];
 type Filter = 'All' | Category;
 
-const CATEGORY_ICONS: Record<Category, string> = { Movies: '🎬', Books: '📚', Science: '🔬', History: '🏛️', Music: '🎵', Technology: '💻', World: '🌍' };
-const CATEGORY_COLORS: Record<Filter, string> = {
-  All: colors.yellow,
-  Movies: colors.mint,
-  Books: colors.blush,
-  Science: colors.ice,
-  History: colors.cream,
-  World: colors.violet,
-  Music: colors.lilac,
-  Technology: colors.stone,
-};
 const FILTER_KEY = 'kno:quiz-category';
 
 function readFilter(): Filter {
@@ -41,9 +31,9 @@ const countLabel = (count: number) => (count === 0 ? t('Coming soon') : count ==
 function CategoryPicker({ quizzes, selected, onPick }: { quizzes: readonly QuizSummary[]; selected: Filter; onPick: (value: Filter) => void }) {
   const counts = new Map<string, number>();
   for (const quiz of quizzes) counts.set(quiz.category, (counts.get(quiz.category) ?? 0) + 1);
-  const tiles: { value: Filter; icon: string; count: number }[] = [
-    { value: 'All', icon: '✨', count: quizzes.length },
-    ...QUESTION_CATEGORIES.map((category) => ({ value: category, icon: CATEGORY_ICONS[category], count: counts.get(category) ?? 0 })),
+  const tiles: { value: Filter; count: number }[] = [
+    { value: 'All', count: quizzes.length },
+    ...QUESTION_CATEGORIES.map((category) => ({ value: category, count: counts.get(category) ?? 0 })),
   ];
   return (
     // A swipeable row on a phone, so the quizzes start on the first screen.
@@ -54,20 +44,25 @@ function CategoryPicker({ quizzes, selected, onPick }: { quizzes: readonly QuizS
           <PressBlock
             key={tile.value}
             outerStyle={styles.catOuter}
-            offset={active ? 2 : 4}
-            down={false}
-            radius={16}
-            color={CATEGORY_COLORS[tile.value]}
-            border={active ? 3 : 2}
+            radius={24}
+            color={active ? colors.ink : tile.value === 'All' ? colors.white : islands[islandFor(tile.value)].tint}
             disabled={tile.count === 0}
             haptic="select"
             onPress={() => onPick(tile.value)}
             accessibilityState={{ selected: active }}
-            style={[styles.cat, active && styles.catActive]}
+            style={styles.cat}
           >
-            <Text style={styles.catIcon}>{tile.icon}</Text>
-            <Text style={styles.catName}>{tile.value === 'All' ? t('All quizzes') : t(tile.value)}</Text>
-            <Text style={styles.catCount}>{countLabel(tile.count)}</Text>
+            <View style={styles.catArt}>
+              {tile.value === 'All' ? (
+                <View style={styles.catAll}>
+                  <Icon name="quizzes" size={20} />
+                </View>
+              ) : (
+                <Island category={islandFor(tile.value)} scale={0.4} />
+              )}
+            </View>
+            <Text style={[styles.catName, active && styles.catOn]}>{tile.value === 'All' ? t('All quizzes') : t(tile.value)}</Text>
+            <Text style={[styles.catCount, active && styles.catOn]}>{countLabel(tile.count)}</Text>
           </PressBlock>
         );
       })}
@@ -96,9 +91,9 @@ function QuizCard({ quiz }: { quiz: QuizSummary }) {
     }
   };
   return (
-    <Block offset={5} radius={18} color={accents[quiz.theme] ?? colors.white} style={styles.quiz}>
+    <Block color={accents[quiz.theme] ?? colors.white} style={styles.quiz}>
       <View style={styles.quizTop}>
-        <Chip label={t(quiz.category)} />
+        <CategoryChip category={quiz.category} plain style={styles.quizChip} />
         <Text style={styles.quizMeta}>{t('{0} Q · {1} expert', quiz.questionCount, quiz.expertCount)}</Text>
       </View>
       <Display style={styles.quizTitle}>{title}</Display>
@@ -203,22 +198,24 @@ const styles = StyleSheet.create({
   // Bleed to the screen edges so the row visibly continues off-screen.
   catsScroll: { marginHorizontal: -18, flexGrow: 0 },
   // flex-start: a row ScrollView would otherwise stretch each tile's shadow past its face.
-  cats: { gap: 6, paddingHorizontal: 18, paddingBottom: 2, alignItems: 'flex-start' },
-  catOuter: { width: 122 },
-  cat: { height: 100, padding: 12, gap: 2, justifyContent: 'space-between' },
-  catActive: { transform: [{ translateX: 2 }, { translateY: 2 }] },
-  catIcon: { fontSize: 26 },
+  cats: { gap: 8, paddingHorizontal: 18, paddingVertical: 6, alignItems: 'flex-start' },
+  catOuter: { width: 124 },
+  cat: { height: 118, padding: 13, gap: 1, justifyContent: 'flex-end' },
+  catArt: { position: 'absolute', left: 6, top: 2, height: 62, justifyContent: 'center' },
+  catAll: { width: 40, height: 40, marginLeft: 7, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lime },
+  catOn: { color: colors.white },
+  quizChip: { backgroundColor: colors.white },
   catName: { fontFamily: fonts.display, fontSize: 17, color: colors.ink },
   catCount: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink },
-  groupTitle: { fontSize: 30, letterSpacing: -1.4 },
+  groupTitle: { fontSize: 30, letterSpacing: -1 },
   list: { gap: 16 },
   quiz: { padding: 16, gap: 10 },
   quizTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   quizMeta: { fontFamily: fonts.bodyHeavy, fontSize: 12, color: colors.ink },
-  quizTitle: { fontSize: 24, lineHeight: 26, letterSpacing: -1.1 },
+  quizTitle: { fontSize: 24, lineHeight: 26, letterSpacing: -0.7 },
   quizText: { fontSize: 14, lineHeight: 20 },
   record: { gap: 6 },
-  meter: { height: 10, overflow: 'hidden', borderWidth: 2, borderColor: colors.ink, borderRadius: 999, backgroundColor: colors.white },
+  meter: { height: 10, overflow: 'hidden', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.8)' },
   meterFill: { height: '100%', backgroundColor: colors.lime },
   recordText: { fontSize: 13 },
   bold: { fontFamily: fonts.bodyHeavy },

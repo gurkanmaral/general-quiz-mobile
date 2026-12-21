@@ -38,7 +38,7 @@ function TimePicker({ hour, minute, onPick }: { hour: number; minute: number; on
     return <DateTimePicker value={value} mode="time" display="compact" minuteInterval={5} onChange={onChange} accentColor={colors.blue} accessibilityLabel={t('Reminder time')} />;
   }
   return (
-    <PressBlock offset={3} radius={11} onPress={() => DateTimePickerAndroid.open({ value, mode: 'time', onChange })} accessibilityLabel={t('Reminder time, {0}. Change', formatTime(hour, minute))} style={styles.androidTime}>
+    <PressBlock radius={16} onPress={() => DateTimePickerAndroid.open({ value, mode: 'time', onChange })} accessibilityLabel={t('Reminder time, {0}. Change', formatTime(hour, minute))} style={styles.androidTime}>
       <Text style={styles.androidTimeText}>{formatTime(hour, minute)}</Text>
     </PressBlock>
   );
@@ -64,7 +64,7 @@ export function ReminderCard() {
   };
 
   return (
-    <Block offset={5} radius={18} color={reminder.enabled ? colors.cream : colors.white} style={styles.card}>
+    <Block color={reminder.enabled ? colors.cream : colors.white} style={styles.card}>
       <View style={styles.row}>
         <View style={styles.text}>
           <Display style={styles.title}>{t('Daily reminder')}</Display>
@@ -98,7 +98,7 @@ export function ReminderOffer() {
   const time = formatTime(reminder.hour, reminder.minute);
   return (
     <Animated.View entering={FadeInDown.delay(600).springify().damping(15)}>
-      <Block offset={6} radius={20} color={colors.sky} style={styles.offer}>
+      <Block color={colors.sky} style={styles.offer}>
         <Text style={styles.offerEmoji}>🔔</Text>
         <Display style={styles.offerTitle}>{t('Come back tomorrow?')}</Display>
         <Body style={styles.offerText}>{t('Get a reminder when the next question is out. You can change the time in Settings.')}</Body>
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 4 },
   title: { fontSize: 20 },
   muted: { fontSize: 13, lineHeight: 19, color: colors.muted },
-  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 12, borderTopWidth: 2, borderTopColor: colors.faint, borderStyle: 'dashed' },
+  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, borderStyle: 'dashed' },
   timeLabel: { fontFamily: fonts.bodyHeavy, fontSize: 15, color: colors.ink },
   androidTime: { minWidth: 92, height: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   androidTimeText: { fontFamily: fonts.display, fontSize: 18, color: colors.ink },
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   blockedText: { fontSize: 13, lineHeight: 19 },
   offer: { padding: 18, gap: 10 },
   offerEmoji: { fontSize: 30 },
-  offerTitle: { fontSize: 24, lineHeight: 27, letterSpacing: -1 },
+  offerTitle: { fontSize: 24, lineHeight: 27, letterSpacing: -0.7 },
   offerText: { fontSize: 14, lineHeight: 20 },
   offerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginTop: 4 },
 });

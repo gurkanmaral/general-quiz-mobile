@@ -119,7 +119,7 @@ export default function PrivacyScreen() {
         <Body style={styles.lead}>{t.lead}</Body>
         <Label style={styles.muted}>{t.updated}</Label>
       </View>
-      <Block offset={5} radius={18} style={styles.card}>
+      <Block style={styles.card}>
         <Display style={styles.h2}>{t.storedTitle}</Display>
         {t.stored.map((item) => (
           <View key={item.name} style={styles.item}>
@@ -128,11 +128,11 @@ export default function PrivacyScreen() {
           </View>
         ))}
       </Block>
-      <Block offset={5} radius={18} color={colors.mint} style={styles.card}>
+      <Block color={colors.mint} style={styles.card}>
         <Display style={styles.h2}>{t.deviceTitle}</Display>
         <Body>{t.device}</Body>
       </Block>
-      <Block offset={5} radius={18} style={styles.card}>
+      <Block style={styles.card}>
         <Display style={styles.h2}>{t.useTitle}</Display>
         {t.use.map((item) => (
           <Body key={item}>• {item}</Body>
@@ -142,14 +142,14 @@ export default function PrivacyScreen() {
         <Display style={styles.h2}>{t.keepTitle}</Display>
         <Body>{t.keep}</Body>
       </Block>
-      <Block offset={5} radius={18} style={styles.card}>
+      <Block style={styles.card}>
         <Display style={styles.h2}>{t.rightsTitle}</Display>
         <Body>{t.rightsLead}</Body>
         {t.rights.map((item) => (
           <Body key={item}>• {item}</Body>
         ))}
       </Block>
-      <Block offset={5} radius={18} color={colors.yellow} style={styles.card}>
+      <Block color={colors.cream} style={styles.card}>
         <Display style={styles.h2}>{t.contactTitle}</Display>
         <Body>{t.contact}</Body>
         <LinkButton label={PRIVACY_CONTACT} color={colors.ink} onPress={() => void Linking.openURL(`mailto:${PRIVACY_CONTACT}`)} />
@@ -162,7 +162,7 @@ export default function PrivacyScreen() {
 const styles = StyleSheet.create({
   langs: { flexDirection: 'row', gap: 8 },
   intro: { gap: 12, alignItems: 'flex-start' },
-  h1: { fontSize: 40, lineHeight: 44, letterSpacing: -2.2 },
+  h1: { fontSize: 40, lineHeight: 44, letterSpacing: -1.5 },
   lead: { fontSize: 17, lineHeight: 25 },
   muted: { color: colors.muted },
   card: { padding: 18, gap: 10 },

@@ -37,7 +37,7 @@ function NudgeSetting() {
     }
   };
   return (
-    <Block offset={5} radius={18} style={styles.card}>
+    <Block style={styles.card}>
       <View style={styles.toggleRow}>
         <View style={styles.toggleText}>
           <Display style={styles.toggleTitle}>{t('Receive Nudges')}</Display>
@@ -69,7 +69,7 @@ function DeleteAccount() {
     }
   };
   return (
-    <Block offset={5} radius={18} color={colors.blush} style={styles.card}>
+    <Block color={colors.blush} style={styles.card}>
       <Display style={styles.toggleTitle}>{t('Delete account')}</Display>
       <Body>{t('Deletes your account, Username, Streak and Library for good. This cannot be undone.')}</Body>
       {!open ? (
@@ -116,7 +116,7 @@ export default function SettingsScreen() {
         <Kicker>{t('Your account')}</Kicker>
         <PageTitle>{t('Settings')}</PageTitle>
       </View>
-      <Block offset={7} radius={22} border={3} style={styles.account}>
+      <Block radius={28} style={styles.account}>
         <Avatar id={me.avatar} size="lg" />
         <View style={styles.accountText}>
           <Display style={styles.accountName}>{nameWithTitle(me.username ?? '', me.title)}</Display>

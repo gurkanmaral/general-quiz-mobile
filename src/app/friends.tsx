@@ -24,7 +24,7 @@ const SEND_ERRORS: Record<string, string> = {
 function RequestRow({ request, incoming, busy, onAccept, onDismiss }: { request: FriendRequest; incoming: boolean; busy: boolean; onAccept: () => void; onDismiss: () => void }) {
   const name = request.player.username;
   return (
-    <Block offset={4} radius={16} style={styles.row}>
+    <Block style={styles.row}>
       <Avatar id={request.player.avatar} />
       <View style={styles.rowName}>
         <Text style={styles.rowUser} numberOfLines={1}>
@@ -46,7 +46,7 @@ function FriendRow({ friend, busy, onRemove, onNudge }: { friend: Friend; busy: 
       if (yes) onRemove();
     });
   return (
-    <Block offset={4} radius={16} style={styles.friend}>
+    <Block style={styles.friend}>
       <View style={styles.friendTop}>
         <Avatar id={friend.avatar} />
         <View style={styles.rowName}>
@@ -172,7 +172,7 @@ export default function FriendsScreen() {
         <PageTitle>{t('Friends')}</PageTitle>
         <Body>{t("See who played today's question, nudge the ones who haven't, and start a quiz night.")}</Body>
       </View>
-      <Block offset={7} radius={22} border={3} style={styles.add}>
+      <Block radius={28} style={styles.add}>
         <Display style={styles.addTitle}>{t('Add a Friend')}</Display>
         <Field label={t('Username')} placeholder={t('Their Username')} autoCapitalize="none" autoCorrect={false} returnKeyType="send" value={username} onChangeText={setUsername} onSubmitEditing={() => void submit()} />
         <Button label={t('Send request')} disabled={busy || !username.trim()} onPress={() => void submit()} />
@@ -234,11 +234,11 @@ export default function FriendsScreen() {
 const styles = StyleSheet.create({
   intro: { gap: 12, alignItems: 'flex-start' },
   add: { padding: 18, gap: 12 },
-  addTitle: { fontSize: 24, letterSpacing: -1 },
-  linkBox: { gap: 8, paddingTop: 12, borderTopWidth: 2, borderTopColor: colors.faint, alignItems: 'flex-start' },
+  addTitle: { fontSize: 24, letterSpacing: -0.7 },
+  linkBox: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, alignItems: 'flex-start' },
   linkText: { fontSize: 14, lineHeight: 20 },
   section: { gap: 10 },
-  sectionTitle: { fontSize: 26, letterSpacing: -1.2 },
+  sectionTitle: { fontSize: 26, letterSpacing: -0.8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
   rowName: { flex: 1, gap: 6 },
   rowUser: { fontFamily: fonts.display, fontSize: 17, color: colors.ink },

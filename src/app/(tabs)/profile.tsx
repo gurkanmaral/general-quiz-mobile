@@ -9,6 +9,7 @@ import { useProgress } from '@/lib/progress';
 import { rarityText } from '@/components/Unlocks';
 import { AppHeader, Screen } from '@/ui/Screen';
 import { Avatar, Block, Body, Button, Display, Icon, Kicker, Label, LinkButton, Note, PageTitle, PressBlock, Skeleton } from '@/ui/kit';
+import { Island } from '@/ui/islands/Island';
 import { colors, fonts } from '@/ui/theme';
 import { localize, serverText, t, tx } from '@/lib/translate';
 
@@ -18,7 +19,7 @@ function AwardCard({ award, equipped, busy, onEquip }: { award: ProfileAward; eq
   const name = localize(award.name);
   const bg = !award.earned ? colors.panel : award.kind === 'badge' ? colors.cream : colors.violet;
   return (
-    <Block offset={award.earned ? 4 : 0} radius={16} dashed={!award.earned} color={bg} style={[styles.award, !award.earned && styles.awardLocked]}>
+    <Block dashed={!award.earned} color={bg} style={[styles.award, !award.earned && styles.awardLocked]}>
       <Text style={[styles.awardIcon, !award.earned && styles.locked]}>{award.icon}</Text>
       <View style={styles.awardBody} accessible accessibilityLabel={`${name} (${award.kind === 'badge' ? t('Badge') : t('Title')}${award.earned ? '' : t(', not earned yet')})`}>
         <Label>{award.kind === 'badge' ? t('Badge') : t('Title')}</Label>
@@ -43,7 +44,7 @@ function AwardCard({ award, equipped, busy, onEquip }: { award: ProfileAward; eq
 
 function MenuLink({ label, detail, href, badge }: { label: string; detail: string; href: Href; badge?: number }) {
   return (
-    <PressBlock offset={4} down={false} radius={14} onPress={() => router.push(href)} accessibilityRole="link" accessibilityLabel={badge ? t('{0}, {1} unread', label, badge) : label} style={styles.menu}>
+    <PressBlock onPress={() => router.push(href)} accessibilityRole="link" accessibilityLabel={badge ? t('{0}, {1} unread', label, badge) : label} style={styles.menu}>
       <View style={styles.menuBody}>
         <Display style={styles.menuLabel}>{label}</Display>
         <Body style={styles.menuDetail}>{detail}</Body>
@@ -104,8 +105,10 @@ export default function ProfileScreen() {
           <Kicker>{t('Your profile')}</Kicker>
           <PageTitle>{t('Profile')}</PageTitle>
         </View>
-        <Block offset={8} radius={24} border={3} color={colors.yellow} style={styles.signedOut}>
-          <Text style={styles.bigEmoji}>🦉</Text>
+        <Block radius={28} style={styles.signedOut}>
+          <View style={styles.signedOutArt}>
+            <Island category="World" scale={0.8} detail />
+          </View>
           <Display style={styles.signedOutTitle}>{t('Keep your streak everywhere.')}</Display>
           <Body>{t('Sign in to save your Library, play quizzes, earn badges and titles, and add Friends.')}</Body>
           <Button label={status === 'signedIn' ? t('Finish your profile') : t('Sign in or create an account')} tone="ink" size="lg" disabled={status === 'loading'} onPress={() => openSignIn(status === 'signedIn' ? 'profile' : 'signIn', '/profile')} />
@@ -146,7 +149,7 @@ export default function ProfileScreen() {
                 color: colors.mint,
               },
             ].map((stat) => (
-              <Block key={stat.label} outerStyle={styles.statOuter} offset={4} radius={14} color={stat.color} style={styles.stat}>
+              <Block key={stat.label} outerStyle={styles.statOuter} radius={20} color={stat.color} style={styles.stat}>
                 <Label>{stat.label}</Label>
                 <Display style={styles.statValue}>{stat.value}</Display>
               </Block>
@@ -186,12 +189,12 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   intro: { gap: 12, alignItems: 'flex-start' },
   signedOut: { padding: 20, gap: 12 },
-  bigEmoji: { fontSize: 48 },
-  signedOutTitle: { fontSize: 30, lineHeight: 33, letterSpacing: -1.4 },
+  signedOutArt: { alignSelf: 'center', marginTop: -6, marginBottom: -14 },
+  signedOutTitle: { fontSize: 30, lineHeight: 33, letterSpacing: -1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  headAvatar: { transform: [{ rotate: '-4deg' }] },
+  headAvatar: {},
   headName: { flex: 1, gap: 8, alignItems: 'flex-start' },
-  name: { fontSize: 34, lineHeight: 37, letterSpacing: -1.8 },
+  name: { fontSize: 34, lineHeight: 37, letterSpacing: -1.2 },
   title: { color: colors.blue },
   stats: { flexDirection: 'row', gap: 6 },
   statOuter: { flex: 1 },
@@ -202,13 +205,13 @@ const styles = StyleSheet.create({
   menuBody: { flex: 1, gap: 2 },
   menuLabel: { fontSize: 20 },
   menuDetail: { fontSize: 13, color: colors.muted },
-  badge: { minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
+  badge: { minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: fonts.bodyBlack, fontSize: 11, color: colors.ink },
-  equipInfo: { gap: 6, padding: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink, borderRadius: 14 },
+  equipInfo: { gap: 6, padding: 16, borderRadius: 20, backgroundColor: '#ebf6ff' },
   equipText: { fontSize: 14 },
   bold: { fontFamily: fonts.bodyHeavy },
   collection: { gap: 10 },
-  collectionTitle: { fontSize: 26, letterSpacing: -1.2 },
+  collectionTitle: { fontSize: 26, letterSpacing: -0.8 },
   award: { flexDirection: 'row', gap: 14, padding: 14, alignItems: 'flex-start' },
   awardLocked: { opacity: 0.75 },
   awardIcon: { fontSize: 34 },

@@ -55,7 +55,7 @@ export function InviteOffer({ kind, token }: { kind: 'friend' | 'nudge'; token: 
       {dead && <Note tone="error">{t('This link no longer works.')}</Note>}
       {!dead && !owner && <Note>{t('Opening the link…')}</Note>}
       {owner && (
-        <Block offset={8} radius={24} border={3} color={kind === 'nudge' ? colors.yellow : colors.sky} style={styles.card}>
+        <Block radius={28} color={kind === 'nudge' ? colors.cream : colors.sky} style={styles.card}>
           <Kicker color={colors.white}>{kind === 'nudge' ? t('You got nudged') : t('Friend link')}</Kicker>
           <View style={styles.owner}>
             <Avatar id={owner.avatar} size="xl" />
@@ -80,5 +80,5 @@ export function InviteOffer({ kind, token }: { kind: 'friend' | 'nudge'; token: 
 const styles = StyleSheet.create({
   card: { padding: 20, gap: 16 },
   owner: { gap: 14 },
-  title: { fontSize: 28, lineHeight: 31, letterSpacing: -1.3 },
+  title: { fontSize: 28, lineHeight: 31, letterSpacing: -0.9 },
 });

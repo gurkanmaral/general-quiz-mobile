@@ -14,7 +14,7 @@ const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: 'profile', label: t('Profile'), icon: 'profile' },
 ];
 
-/** The web's nav as a bottom bar; the active tab is a yellow sticker. */
+/** The web's nav as a white bottom bar; the active tab sits in a green pill. */
 function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -33,10 +33,7 @@ function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         return (
           <Pressable key={route.key} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={tab.label} style={styles.tab}>
             <View style={[styles.pill, focused && styles.pillOn]}>
-              {focused && <View style={styles.pillShadow} />}
-              <View style={[styles.pillFace, focused && styles.pillFaceOn]}>
-                <Icon name={tab.icon} size={21} strokeWidth={focused ? 2.4 : 2} />
-              </View>
+              <Icon name={tab.icon} size={21} strokeWidth={2} color={focused ? colors.ink : TAB_IDLE} />
             </View>
             <Text style={[styles.label, focused && styles.labelOn]}>{tab.label}</Text>
           </Pressable>
@@ -56,14 +53,14 @@ export default function TabsLayout() {
   );
 }
 
+/** Idle tab text and icons: 4.6:1 on white. */
+const TAB_IDLE = '#66726c';
+
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', paddingTop: 10, paddingHorizontal: 8, borderTopWidth: 3, borderTopColor: colors.ink, backgroundColor: colors.white },
-  tab: { flex: 1, alignItems: 'center', gap: 5 },
-  pill: { width: 52, height: 36 },
-  pillOn: {},
-  pillShadow: { position: 'absolute', left: 3, top: 3, width: 49, height: 33, borderRadius: 11, backgroundColor: colors.ink },
-  pillFace: { width: 49, height: 33, borderRadius: 11, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  pillFaceOn: { borderColor: colors.ink, backgroundColor: colors.yellow },
-  label: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.muted },
-  labelOn: { fontFamily: fonts.bodyBlack, color: colors.ink },
+  bar: { flexDirection: 'row', paddingTop: 8, paddingHorizontal: 8, borderTopWidth: 2, borderTopColor: colors.panel, backgroundColor: colors.white },
+  tab: { flex: 1, alignItems: 'center', gap: 4 },
+  pill: { width: 54, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pillOn: { backgroundColor: colors.lime },
+  label: { fontFamily: fonts.bodyBold, fontSize: 11, color: TAB_IDLE },
+  labelOn: { fontFamily: fonts.bodyHeavy, color: colors.ink },
 });

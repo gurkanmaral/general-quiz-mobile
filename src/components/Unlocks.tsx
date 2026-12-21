@@ -34,7 +34,7 @@ export function UnlockCelebration({ unlocks }: { unlocks: readonly UnlockedAward
       <Display style={styles.unlocksTitle}>{unlocks.length === 1 ? t('🎉 New unlock!') : t('🎉 {0} new unlocks!', unlocks.length)}</Display>
       {unlocks.map((award, index) => (
         <Animated.View key={award.slug} entering={ZoomIn.delay(150 + index * 140).springify().damping(12)}>
-          <Block offset={4} radius={16} color={award.kind === 'badge' ? colors.cream : colors.violet} style={styles.unlock}>
+          <Block color={award.kind === 'badge' ? colors.cream : colors.violet} style={styles.unlock}>
             <Text style={styles.unlockIcon}>{award.icon}</Text>
             <View style={styles.unlockBody}>
               <Label>{award.kind === 'badge' ? t('Badge earned') : t('Title unlocked')}</Label>
@@ -51,7 +51,7 @@ export function UnlockCelebration({ unlocks }: { unlocks: readonly UnlockedAward
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 9, paddingVertical: 4, borderWidth: 1.5, borderColor: colors.ink, borderRadius: 999, backgroundColor: colors.cream },
+  chip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.75)' },
   chipTitle: { backgroundColor: colors.violet },
   chipText: { fontFamily: fonts.bodyHeavy, fontSize: 11, color: colors.ink },
   unlocks: { gap: 12 },

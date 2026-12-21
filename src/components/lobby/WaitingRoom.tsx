@@ -54,8 +54,7 @@ function Segmented({ label, values, current, format, onPick }: { label: string; 
           return (
             <PressBlock
               key={value}
-              offset={3}
-              radius={11}
+              radius={16}
               color={selected ? colors.ink : colors.white}
               accessibilityRole="radio"
               accessibilityLabel={format(value)}
@@ -111,7 +110,7 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
     <View style={styles.settings}>
       <View style={[styles.settingTile, styles.quizTile]}>
         <Label>{t('Quiz')}</Label>
-        <PressBlock offset={3} radius={11} onPress={() => setPicking(true)} accessibilityLabel={t('Quiz: {0}. Change', localize(state.quiz.title))} style={styles.quizPicker}>
+        <PressBlock radius={16} onPress={() => setPicking(true)} accessibilityLabel={t('Quiz: {0}. Change', localize(state.quiz.title))} style={styles.quizPicker}>
           <Text style={styles.quizPickerText} numberOfLines={1}>
             {localize(state.quiz.title)}
           </Text>
@@ -123,7 +122,7 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
             <View style={styles.grabber} />
             <View style={styles.sheetHead}>
               <Display style={styles.sheetTitle}>{t('Pick a quiz')}</Display>
-              <PressBlock offset={3} radius={12} onPress={() => setPicking(false)} accessibilityLabel={t('Close')} style={styles.sheetClose}>
+              <PressBlock radius={18} onPress={() => setPicking(false)} accessibilityLabel={t('Close')} style={styles.sheetClose}>
                 <Icon name="close" size={18} />
               </PressBlock>
             </View>
@@ -133,9 +132,7 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
                 return (
                   <PressBlock
                     key={quiz.slug}
-                    offset={on ? 2 : 4}
-                    radius={14}
-                    color={on ? colors.yellow : colors.white}
+                    color={on ? colors.correct : colors.white}
                     haptic="select"
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
@@ -180,7 +177,7 @@ function PlayerSeats({ state, isHost, send }: { state: LobbyState; isHost: boole
         const me = player.id === state.me;
         return (
           <Animated.View key={player.id} entering={ZoomIn.springify().damping(13)}>
-            <Block offset={player.connected ? 4 : 0} radius={16} dashed={!player.connected} color={me ? colors.cream : colors.white} style={[styles.seat, !player.connected && styles.seatOffline]}>
+            <Block dashed={!player.connected} color={me ? colors.cream : colors.white} style={[styles.seat, !player.connected && styles.seatOffline]}>
               <View>
                 <Avatar id={player.avatar} size="lg" />
                 {host && <Text style={styles.crown}>👑</Text>}
@@ -190,7 +187,7 @@ function PlayerSeats({ state, isHost, send }: { state: LobbyState; isHost: boole
                   {nameWithTitle(player.username, player.title)}
                 </Display>
                 <View style={styles.tags}>
-                  {host && <Chip label={t('Host')} color={colors.yellow} />}
+                  {host && <Chip label={t('Host')} color={colors.cream} />}
                   {me && <Chip label={t('You')} color={colors.sky} />}
                   {!player.connected && <Chip label={t('Reconnecting…')} dashed />}
                 </View>
@@ -246,7 +243,7 @@ function InviteFriends({ state }: { state: LobbyState }) {
     }
   };
   return (
-    <Block offset={7} radius={22} border={3} style={styles.invite}>
+    <Block radius={28} style={styles.invite}>
       <Display style={styles.inviteTitle}>{t('Invite Friends')}</Display>
       <Body style={styles.inviteLead}>{t('They get a notification and can jump straight in.')}</Body>
       {friends === null ? (
@@ -276,7 +273,7 @@ function InviteFriends({ state }: { state: LobbyState }) {
               </View>
               <Button
                 size="sm"
-                tone={sent[friend.id] === 'sent' ? 'lime' : 'yellow'}
+                tone={sent[friend.id] === 'sent' ? 'lime' : 'ink'}
                 label={sent[friend.id] === 'sent' ? t('Invited ✓') : sent[friend.id] === 'failed' ? t('Retry') : t('Invite')}
                 accessibilityLabel={t('Invite {0}', friend.username)}
                 disabled={sent[friend.id] === 'sent'}
@@ -304,7 +301,7 @@ export function WaitingActions({ state, send }: { state: LobbyState; send: Send 
   }
   return (
     <>
-      <PressBlock offset={6} radius={16} border={3} color={colors.lime} haptic="press" onPress={() => void send(LOBBY_COMMANDS.start)} accessibilityLabel={t('Start game')} style={styles.start}>
+      <PressBlock radius={31} color={colors.lime} haptic="press" onPress={() => void send(LOBBY_COMMANDS.start)} accessibilityLabel={t('Start game')} style={styles.start}>
         <Text style={styles.startText}>{t('Start game')}</Text>
         <Text style={styles.startArrow}>▶</Text>
       </PressBlock>
@@ -330,14 +327,14 @@ export function WaitingRoom({ state, send }: { state: LobbyState; send: Send }) 
   };
   return (
     <View style={styles.root}>
-      <Block offset={8} radius={26} border={3} style={styles.room}>
+      <Block radius={28} style={styles.room}>
         <View style={styles.top}>
           <Kicker>{t('Waiting room')}</Kicker>
           <LivePill />
         </View>
         <Display style={styles.h1}>{localize(state.quiz.title)}</Display>
 
-        <Block offset={6} radius={20} border={3} color={colors.yellow} style={styles.ticket}>
+        <Block flat color={colors.cream} style={styles.ticket}>
           <View style={styles.ticketCode}>
             <Label>{t('Join code')}</Label>
             <CodeTiles code={state.code} />
@@ -371,26 +368,26 @@ const styles = StyleSheet.create({
   root: { gap: 22 },
   room: { padding: 18, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  h1: { fontSize: 38, lineHeight: 42, letterSpacing: -2.2 },
-  live: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, paddingVertical: 5, borderWidth: 2, borderColor: colors.ink, borderRadius: 999, backgroundColor: colors.white },
+  h1: { fontSize: 38, lineHeight: 42, letterSpacing: -1.5 },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.panel },
   liveDotWrap: { width: 10, height: 10, alignItems: 'center', justifyContent: 'center' },
   liveRing: { position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: colors.live },
   liveDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.live },
   liveText: { fontFamily: fonts.bodyBlack, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.ink },
   ticket: { padding: 16, gap: 14 },
-  ticketCode: { gap: 9, paddingBottom: 14, borderBottomWidth: 3, borderBottomColor: colors.ink, borderStyle: 'dashed' },
+  ticketCode: { gap: 9, paddingBottom: 14, borderBottomWidth: 1.5, borderBottomColor: colors.faint, borderStyle: 'dashed' },
   tiles: { flexDirection: 'row', gap: 6 },
-  tile: { width: 42, height: 52, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.ink, borderRadius: 10, backgroundColor: colors.white, borderBottomWidth: 5 },
+  tile: { width: 42, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.white },
   tileText: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
   ticketShare: { gap: 10, alignItems: 'flex-start' },
   ticketHint: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 18, color: colors.ink },
-  section: { fontSize: 24, letterSpacing: -1, marginTop: 10 },
+  section: { fontSize: 24, letterSpacing: -0.7, marginTop: 10 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  count: { paddingHorizontal: 10, paddingVertical: 3, borderWidth: 2, borderColor: colors.ink, borderRadius: 999, backgroundColor: colors.sky },
+  count: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.sky },
   countText: { fontFamily: fonts.display, fontSize: 14, color: colors.ink },
   settings: { gap: 12 },
   settingRow: { flexDirection: 'row', gap: 10 },
-  settingTile: { gap: 8, padding: 12, borderWidth: 2, borderColor: colors.ink, borderRadius: 14, backgroundColor: colors.panel },
+  settingTile: { gap: 8, padding: 14, borderRadius: 20, backgroundColor: colors.panel },
   half: { flex: 1 },
   quizTile: { backgroundColor: colors.violet },
   settingValue: { fontSize: 20 },
@@ -402,9 +399,9 @@ const styles = StyleSheet.create({
   quizPickerText: { flex: 1, fontFamily: fonts.display, fontSize: 17, color: colors.ink },
   quizPickerChevron: { fontFamily: fonts.bodyHeavy, fontSize: 12, color: colors.blue },
   sheet: { flex: 1, backgroundColor: colors.paper, paddingTop: 10 },
-  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.faint, marginBottom: 8 },
+  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.white, marginBottom: 8 },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 12 },
-  sheetTitle: { fontSize: 28, letterSpacing: -1.2 },
+  sheetTitle: { fontSize: 28, letterSpacing: -0.8 },
   sheetClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   quizList: { gap: 8, paddingHorizontal: 18, paddingBottom: 40 },
   quizOption: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
@@ -418,10 +415,10 @@ const styles = StyleSheet.create({
   seatName: { flex: 1, gap: 6 },
   seatTitle: { fontSize: 18 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  kick: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.ink, borderRadius: 9, backgroundColor: colors.white },
+  kick: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: colors.white },
   kickText: { fontSize: 20, lineHeight: 22, color: colors.ink },
-  openSeat: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink, borderRadius: 16, opacity: 0.55 },
-  openAvatar: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink, borderRadius: 15 },
+  openSeat: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 24, opacity: 0.7 },
+  openAvatar: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 28 },
   openPlus: { fontSize: 26, color: colors.ink },
   openTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.ink },
   openText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink },
@@ -429,16 +426,16 @@ const styles = StyleSheet.create({
   startText: { fontFamily: fonts.display, fontSize: 23, color: colors.ink },
   startArrow: { fontSize: 15, color: colors.ink },
   ready: { fontFamily: fonts.bodyHeavy, fontSize: 14, textAlign: 'center', color: colors.ink },
-  waiting: { padding: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink, borderRadius: 14, alignItems: 'center' },
+  waiting: { padding: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 20, alignItems: 'center' },
   waitingText: { fontFamily: fonts.display, fontSize: 18, color: colors.ink },
   invite: { padding: 18, gap: 10 },
-  inviteTitle: { fontSize: 24, letterSpacing: -1 },
+  inviteTitle: { fontSize: 24, letterSpacing: -0.7 },
   inviteLead: { fontSize: 13, lineHeight: 18, color: colors.muted },
-  inviteEmpty: { alignItems: 'center', gap: 8, padding: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink, borderRadius: 14 },
+  inviteEmpty: { alignItems: 'center', gap: 8, padding: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 20 },
   inviteEmoji: { fontSize: 30 },
   center: { textAlign: 'center', fontSize: 14 },
   inviteList: { gap: 10 },
-  inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 9, borderWidth: 2, borderColor: colors.ink, borderRadius: 14, backgroundColor: colors.panel },
+  inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 9, borderRadius: 20, backgroundColor: colors.panel },
   inviteName: { flex: 1, gap: 2 },
   inviteUser: { fontFamily: fonts.display, fontSize: 16, color: colors.ink },
   inviteSub: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.muted },

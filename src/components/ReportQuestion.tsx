@@ -64,6 +64,6 @@ export function ReportQuestion({ questionSlug, source, returnTo }: { questionSlu
 const styles = StyleSheet.create({
   done: { fontFamily: fonts.bodyBold, fontSize: 14 },
   form: { gap: 8 },
-  input: { minHeight: 80, padding: 12, borderWidth: 2, borderColor: colors.ink, borderRadius: 12, backgroundColor: colors.white, fontFamily: fonts.body, fontSize: 15, color: colors.ink, textAlignVertical: 'top' },
+  input: { minHeight: 80, padding: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.85)', fontFamily: fonts.body, fontSize: 15, color: colors.ink, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
 });
