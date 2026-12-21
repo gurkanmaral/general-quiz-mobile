@@ -138,6 +138,22 @@ function Cloud({ cloud, k }: { cloud: (typeof CLOUDS)[number]; k: number }) {
   );
 }
 
+/**
+ * A position that glides to its new spot when the day's island changes (the map stays mounted
+ * between a day's questions); with reduced motion it simply moves.
+ */
+function useGlide(left: number, top: number) {
+  const still = useReducedMotion();
+  const x = useSharedValue(left);
+  const y = useSharedValue(top);
+  useEffect(() => {
+    const glide = { duration: 650, easing: Easing.out(Easing.cubic) };
+    x.value = still ? left : withTiming(left, glide);
+    y.value = still ? top : withTiming(top, glide);
+  }, [left, top, still, x, y]);
+  return useAnimatedStyle(() => ({ left: x.value, top: y.value }));
+}
+
 function Halo({ category, slot, k, order }: { category: IslandKey; slot: Slot; k: number; order: number }) {
   const pop = useEnter(order * 80 + 150);
   const breathe = useLoop(5500, { delay: order * 450 });
@@ -146,8 +162,9 @@ function Halo({ category, slot, k, order }: { category: IslandKey; slot: Slot; k
     transform: [{ scale: (0.6 + 0.4 * pop.value) * (1 + 0.045 * breathe.value) }],
   }));
   const scale = slot.s * k;
+  const at = useGlide(slot.x * k - HALO_BOX.left * scale, slot.y * k - HALO_BOX.top * scale);
   return (
-    <Animated.View style={[styles.abs, { left: slot.x * k - HALO_BOX.left * scale, top: slot.y * k - HALO_BOX.top * scale }, style]}>
+    <Animated.View style={[styles.abs, at, style]}>
       <IslandHalo category={category} scale={scale} />
     </Animated.View>
   );
@@ -185,8 +202,9 @@ function Land({ category, slot, k, order, isToday, visited, todayLabel }: { cate
   const scale = slot.s * k;
   const originX = ISLAND_BOX.left * scale;
   const originY = ISLAND_BOX.top * scale;
+  const at = useGlide(slot.x * k - originX, slot.y * k - originY);
   return (
-    <Animated.View style={[styles.abs, styles.land, { left: slot.x * k - originX, top: slot.y * k - originY, width: ISLAND_BOX.width * scale }, popStyle]}>
+    <Animated.View style={[styles.abs, styles.land, at, { width: ISLAND_BOX.width * scale }, popStyle]}>
       <Animated.View style={bobStyle}>
         <Island category={category} scale={scale} flag={visited && !isToday} beacon={false} />
         {art.beacon && <Beacon x={originX + art.beacon[0] * scale} y={originY + art.beacon[1] * scale} scale={scale} />}

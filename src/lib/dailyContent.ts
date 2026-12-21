@@ -41,10 +41,16 @@ export function cachedDailyQuestion(dailyDate: string): DailyQuestion | undefine
   return readDailyCache()[dailyDate]?.question;
 }
 
+/** Every question of a cached Daily, in play order. */
+function cachedDailyQuestions(dailyDate: string): DailyQuestion[] | undefined {
+  return readDailyCache()[dailyDate]?.questions;
+}
+
 export type DailyLoad =
   | { status: 'loading' }
   | { status: 'error'; notScheduled: boolean; retry: () => void }
-  | { status: 'ready'; question: KnowledgeQuestion };
+  /** `question` is the day's first; `questions` holds all of them (five from DAILY_FIVE_SINCE). */
+  | { status: 'ready'; question: KnowledgeQuestion; questions: KnowledgeQuestion[] };
 
 /**
  * The Daily for `dailyDate`, from the backend only (no questions ship with the app). A cached
@@ -53,11 +59,8 @@ export type DailyLoad =
  * swapped in. With nothing cached, the result is `loading` until the API answers, or `error`.
  */
 export function useDailyQuestion(dailyDate: string, answeredSlug?: string): DailyLoad {
-  const cached = useMemo(() => {
-    const question = cachedDailyQuestion(dailyDate);
-    return question ? toKnowledgeQuestion(question) : undefined;
-  }, [dailyDate]);
-  const [fetched, setFetched] = useState<{ dailyDate: string; question: KnowledgeQuestion } | null>(null);
+  const cached = useMemo(() => cachedDailyQuestions(dailyDate)?.map((question) => toKnowledgeQuestion(question)), [dailyDate]);
+  const [fetched, setFetched] = useState<{ dailyDate: string; questions: KnowledgeQuestion[] } | null>(null);
   const [failed, setFailed] = useState<{ dailyDate: string; notScheduled: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -71,7 +74,7 @@ export function useDailyQuestion(dailyDate: string, answeredSlug?: string): Dail
         const keep = cachedDailyQuestion(dailyDate);
         if (answeredSlug && keep?.slug === answeredSlug && response.question.slug !== answeredSlug) return;
         cacheDaily(response);
-        setFetched({ dailyDate, question: toKnowledgeQuestion(response.question) });
+        setFetched({ dailyDate, questions: response.questions.map((question) => toKnowledgeQuestion(question)) });
       },
       (caught: unknown) => {
         if (!controller.signal.aborted) setFailed({ dailyDate, notScheduled: caught instanceof ApiProblemError && caught.status === 404 });
@@ -80,8 +83,8 @@ export function useDailyQuestion(dailyDate: string, answeredSlug?: string): Dail
     return () => controller.abort();
   }, [dailyDate, answeredSlug, attempt]);
 
-  const question = (fetched?.dailyDate === dailyDate ? fetched.question : undefined) ?? cached;
-  if (question) return { status: 'ready', question };
+  const questions = (fetched?.dailyDate === dailyDate ? fetched.questions : undefined) ?? cached;
+  if (questions?.[0]) return { status: 'ready', question: questions[0], questions };
   if (failed?.dailyDate === dailyDate) return { status: 'error', notScheduled: failed.notScheduled, retry: () => setAttempt((value) => value + 1) };
   return { status: 'loading' };
 }

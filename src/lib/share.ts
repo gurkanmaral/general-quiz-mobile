@@ -3,8 +3,14 @@ import { Share } from 'react-native';
 import { WEB_URL } from './config';
 
 /** Spoiler-free result text, e.g. "KNO. #012 ✅ 🔥 3" (same as the web). */
-export function buildShareText(input: { issue: number; correct: boolean; streak: number; url?: string }): string {
-  const parts = [`KNO. #${String(input.issue).padStart(3, '0')}`, input.correct ? '✅' : '❌'];
+export function buildShareText(input: { issue: number; correct: boolean; score?: readonly boolean[]; streak: number; url?: string }): string {
+  // A five-question day shares its score, e.g. "4/5 🟩🟩🟥🟩🟩".
+  const result = input.score?.length
+    ? `${input.score.filter(Boolean).length}/${input.score.length} ${input.score.map((right) => (right ? '🟩' : '🟥')).join('')}`
+    : input.correct
+      ? '✅'
+      : '❌';
+  const parts = [`KNO. #${String(input.issue).padStart(3, '0')}`, result];
   if (input.streak > 0) parts.push(`🔥 ${input.streak}`);
   const line = parts.join(' ');
   return input.url ? `${line}\n${input.url}` : line;

@@ -71,7 +71,7 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
       backdrop={
         <View style={styles.backdrop}>
           <View style={[styles.map, { top: MAP_TOP }]}>
-            <Archipelago key={island ?? 'loading'} width={mapWidth} today={island} visited={visited} todayLabel={isToday ? t('Today') : dayLabel} />
+            <Archipelago key={island ? 'map' : 'loading'} width={mapWidth} today={island} visited={visited} todayLabel={isToday ? t('Today') : dayLabel} />
           </View>
           <View style={styles.date}>
             {isToday && <Label style={styles.dateTag}>{t('Daily issue')}</Label>}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DailyPlaySchema, MAX_MERGE_PLAYS, type DailyHistoryResponse, type DailyPlay as ServerPlay, type Streak } from '@/contracts';
 import { computeStreak } from '@/shared';
 import { ApiProblemError, fetchDailyHistory, mergeDailyHistory, postDailyAnswer } from './api';
-import { readHistory, streakPlays, writeHistory, type DailyHistory, type DailyPlay } from './dailyHistory';
+import { answersOf, readHistory, streakPlays, withAnswer, writeHistory, type DailyHistory, type DailyPlay } from './dailyHistory';
 import { localDateKey } from './knowledge';
 import { t } from '@/lib/translate';
 
@@ -19,8 +19,11 @@ export type DailyProgress = {
   error: string | null;
   /** Whether an unanswered Daily Date may be answered now. */
   canAnswer: (dailyDate: string) => boolean;
-  /** Signed out it records synchronously; signed in it resolves once the server has answered. */
-  record: (dailyDate: string, questionId: string, selectedIndex: number, correctIndex: number) => RecordOutcome | Promise<RecordOutcome>;
+  /**
+   * Records the answer to question `position` of a day of `size` questions. Signed out it records
+   * synchronously; signed in it resolves once the server has answered.
+   */
+  record: (answer: { dailyDate: string; position: number; size: number; questionId: string; selectedIndex: number; correctIndex: number }) => RecordOutcome | Promise<RecordOutcome>;
   reload: () => void;
 };
 
@@ -38,18 +41,23 @@ function fromServer(play: ServerPlay): DailyPlay {
   };
 }
 
-function toHistory(plays: readonly ServerPlay[]): DailyHistory {
-  return { version: 2, plays: Object.fromEntries(plays.map((play) => [play.dailyDate, fromServer(play)])) };
+function toHistory(plays: readonly ServerPlay[], complete: readonly string[]): DailyHistory {
+  let history: DailyHistory = { version: 2, plays: {}, complete: Object.fromEntries(complete.map((date) => [date, true as const])) };
+  for (const play of plays) history = withAnswer(history, play.dailyDate, play.position, fromServer(play), history.sizes?.[play.dailyDate] ?? 1);
+  // Sizes are known for complete days only; the server's `complete` decides the rest.
+  return { ...history, sizes: undefined };
 }
 
 /** Local plays in the merge contract's shape; unusable entries are dropped. */
 export function toMergePlays(history: DailyHistory): ServerPlay[] {
   const plays: ServerPlay[] = [];
-  for (const [dailyDate, play] of Object.entries(history.plays)) {
+  const dates = new Set([...Object.keys(history.plays), ...Object.keys(history.more ?? {})]);
+  for (const [dailyDate, position, play] of [...dates].flatMap((date) => answersOf(history, date).map(({ position, play }) => [date, position, play] as const))) {
     const answeredAt = new Date(play.answeredAt);
     if (Number.isNaN(answeredAt.getTime())) continue;
     const parsed = DailyPlaySchema.safeParse({
       dailyDate,
+      position,
       questionSlug: play.questionId,
       selectedIndex: play.selectedIndex,
       correct: play.correct,
@@ -113,7 +121,7 @@ export function useDailyProgress({ userId, today }: { userId: string | null; tod
     loadServerHistory(userId, today, () => setLocal(EMPTY)).then(
       (response) => {
         if (!live) return;
-        setServer({ userId, history: toHistory(response.plays), streak: response.streak });
+        setServer({ userId, history: toHistory(response.plays, response.complete ?? []), streak: response.streak });
       },
       () => {
         if (live) setError(LOAD_FAILED);
@@ -139,16 +147,17 @@ export function useDailyProgress({ userId, today }: { userId: string | null; tod
   );
 
   const saveOnServer = useCallback(
-    async (user: string, dailyDate: string, selectedIndex: number, playedOn: string): Promise<RecordOutcome> => {
+    async (user: string, dailyDate: string, position: number, size: number, selectedIndex: number, playedOn: string): Promise<RecordOutcome> => {
       setError(null);
       try {
-        const response = await postDailyAnswer(dailyDate, { selectedIndex, playedOn });
+        const response = await postDailyAnswer(dailyDate, { position, selectedIndex, playedOn });
         if (latestUser.current !== user) return 'failed';
-        setServer((current) =>
-          current && current.userId === user
-            ? { userId: user, history: { ...current.history, plays: { ...current.history.plays, [dailyDate]: fromServer(response.play) } }, streak: response.streak }
-            : current,
-        );
+        setServer((current) => {
+          if (!current || current.userId !== user) return current;
+          const next = withAnswer(current.history, dailyDate, position, fromServer(response.play), size);
+          const done = answersOf(next, dailyDate).length >= size;
+          return { userId: user, history: { ...next, complete: done ? { ...next.complete, [dailyDate]: true } : next.complete }, streak: response.streak };
+        });
         return 'saved';
       } catch (caught) {
         // Answered on another device meanwhile: show the stored (first) answer.
@@ -164,18 +173,18 @@ export function useDailyProgress({ userId, today }: { userId: string | null; tod
   );
 
   const record = useCallback(
-    (dailyDate: string, questionId: string, selectedIndex: number, correctIndex: number): RecordOutcome | Promise<RecordOutcome> => {
+    ({ dailyDate, position, size, questionId, selectedIndex, correctIndex }: Parameters<DailyProgress['record']>[0]): RecordOutcome | Promise<RecordOutcome> => {
       const now = new Date();
       if (!userId) {
         const play: DailyPlay = { questionId, selectedIndex, correct: selectedIndex === correctIndex, answeredAt: now.toISOString(), playedOn: localDateKey(now) };
         setLocal((current) => {
-          const next: DailyHistory = { ...current, plays: { ...current.plays, [dailyDate]: play } };
+          const next = withAnswer(current, dailyDate, position, play, size);
           writeHistory(next);
           return next;
         });
         return 'saved';
       }
-      return saveOnServer(userId, dailyDate, selectedIndex, localDateKey(now));
+      return saveOnServer(userId, dailyDate, position, size, selectedIndex, localDateKey(now));
     },
     [userId, saveOnServer],
   );

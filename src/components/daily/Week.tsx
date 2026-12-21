@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { STREAK_REPAIR_DAYS, countsForStreak } from '@/shared';
+import { DAILY_FIVE_SINCE, DAILY_QUESTION_COUNT } from '@/contracts';
 import { useDailyQuestions } from '@/lib/dailyContent';
+import { answersOf, completeDays, isComplete, type DailyHistory } from '@/lib/dailyHistory';
 import { localDateKey } from '@/lib/knowledge';
 import { useProgress } from '@/lib/progress';
 import { Block, Body, CategoryChip, Chip, Display, Icon, Kicker, PressBlock } from '@/ui/kit';
@@ -18,20 +20,22 @@ function shiftDate(date: Date, days: number): Date {
 
 const todayDate = (key: string) => new Date(`${key}T12:00:00`);
 
+/** The local date on which a day's last answer was given. */
+const finishedOn = (history: DailyHistory, key: string) => answersOf(history, key).map(({ play }) => play.playedOn).sort().at(-1) ?? '';
+
+/** A day counts once all its questions are answered, on the day the last one was. */
+const counts = (history: DailyHistory, key: string) => isComplete(history, key) && countsForStreak({ dailyDate: key, playedOn: finishedOn(history, key) });
+
 /** The last five days: played (✓), missed (dashed) or today (web .knowledge-week). */
 export function WeekStrip() {
   const { history, today, streak } = useProgress();
   const base = todayDate(today);
-  const counts = (key: string) => {
-    const play = history.plays[key];
-    return play ? countsForStreak({ dailyDate: key, playedOn: play.playedOn }) : false;
-  };
   const days = [-4, -3, -2, -1, 0].map((offset) => {
     const date = shiftDate(base, offset);
     const key = localDateKey(date);
-    return { key, label: new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }).format(date), day: date.getDate(), done: counts(key), missed: offset < 0 && !counts(key), isToday: offset === 0 };
+    return { key, label: new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }).format(date), day: date.getDate(), done: counts(history, key), missed: offset < 0 && !counts(history, key), isToday: offset === 0 };
   });
-  const answered = Object.keys(history.plays).length;
+  const answered = completeDays(history).length;
   return (
     <View style={styles.section}>
       <View style={styles.head}>
@@ -64,11 +68,21 @@ export function LibraryList() {
   const questions = useDailyQuestions(keys);
   const days = keys.map((key, index) => {
     const date = shiftDate(base, -(index + 1));
-    const stored = history.plays[key];
     const item = questions[key];
-    const record = item && stored?.questionId === item.id ? stored : undefined;
-    const tooLate = !record && !countsForStreak({ dailyDate: key, playedOn: today });
-    return { date, key, item, record, onTime: !record || record.playedOn <= key, tooLate };
+    const answers = answersOf(history, key);
+    const done = isComplete(history, key);
+    const tooLate = !done && !countsForStreak({ dailyDate: key, playedOn: today });
+    return {
+      date,
+      key,
+      item,
+      done,
+      answered: answers.length,
+      score: answers.filter(({ play }) => play.correct).length,
+      total: history.sizes?.[key] ?? (key >= DAILY_FIVE_SINCE ? DAILY_QUESTION_COUNT : 1),
+      onTime: !done || finishedOn(history, key) <= key,
+      tooLate,
+    };
   });
   return (
     <View style={styles.section}>
@@ -78,16 +92,23 @@ export function LibraryList() {
         <Body style={styles.lead}>{t('Play a missed day within {0} days to keep your streak.', STREAK_REPAIR_DAYS)}</Body>
       </View>
       <View style={styles.cards}>
-        {days.map(({ date, key, item, record, onTime, tooLate }) => (
+        {days.map(({ date, key, item, done, answered, score, total, onTime, tooLate }) => (
           <PressBlock key={key} radius={24} color={tooLate ? colors.shallow : colors.white} onPress={() => router.push(`/day/${key}`)} accessibilityRole="link" style={styles.card}>
             <View style={styles.cardMeta}>
               {item ? <CategoryChip category={item.category} /> : <Chip label="···" color={colors.panel} />}
               <Text style={styles.cardDate}>{shortDate.format(date)}</Text>
             </View>
             <Display style={styles.cardTitle}>{item?.eyebrow ?? t('Loading…')}</Display>
-            <View style={[styles.status, record ? (record.correct ? styles.statusRight : styles.statusWrong) : tooLate ? styles.statusLate : null]}>
+            <View style={[styles.status, done ? (score * 2 >= total ? styles.statusRight : styles.statusWrong) : tooLate ? styles.statusLate : null]}>
               <Text style={styles.statusText}>
-                {record ? `${record.correct ? t('✓ Got it') : t('× Missed it')}${onTime ? '' : t(' · caught up')}` : tooLate ? t('Play late · no streak') : t('Play this one')} →
+                {done
+                  ? `${total > 1 ? t('✓ {0} of {1} right', score, total) : score ? t('✓ Got it') : t('× Missed it')}${onTime ? '' : t(' · caught up')}`
+                  : answered > 0
+                    ? t('{0} of {1} answered · keep going', answered, total)
+                    : tooLate
+                      ? t('Play late · no streak')
+                      : t('Play this one')}{' '}
+                →
               </Text>
             </View>
           </PressBlock>
