@@ -9,7 +9,7 @@ import { colors, fonts } from '@/ui/theme';
 type Lang = 'en' | 'tr';
 
 /** Placeholder until the real address is set (Story 6.3); same as the web app. */
-export const PRIVACY_CONTACT = 'privacy@kno.example';
+export const PRIVACY_CONTACT = 'gurkanmaral1@gmail.com';
 
 type Notice = {
   kicker: string;
