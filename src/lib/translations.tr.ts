@@ -399,6 +399,8 @@ export const TR: Readonly<Record<string, string>> = {
   '{0} nudged you — keep your {1}-day streak going': '{0} seni dürttü: {1} günlük serini sürdür',
   "{0} nudged you — today's question is waiting": '{0} seni dürttü: günün sorusu seni bekliyor',
   '{0} invited you to a Lobby: {1}': '{0} seni bir lobiye davet etti: {1}',
+  '{0} challenged you to a Duel: {1}': '{0} seni düelloya çağırdı: {1}',
+  '{0} finished your Duel: see who won': '{0} düellonuzu bitirdi: kimin kazandığına bak',
   'just now': 'az önce',
   '{0} min ago': '{0} dk önce',
   '{0} h ago': '{0} sa önce',

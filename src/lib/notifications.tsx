@@ -18,6 +18,8 @@ const NotificationsContext = createContext<NotificationsValue | null>(null);
 export function notificationTarget(item: Notification): string {
   if (item.kind === 'friendRequest') return '/friends';
   if (item.kind === 'nudge') return '/';
+  // The server lists Duels only for apps that ask for them; this app has no Duel screen yet.
+  if (item.kind === 'duel') return '/friends';
   return `/lobby/${item.code}`;
 }
 
@@ -26,6 +28,9 @@ export function notificationText(item: Notification): string {
   if (item.kind === 'friendRequest') return t('{0} sent you a Friend Request', name);
   if (item.kind === 'nudge') {
     return item.streak > 0 ? t('{0} nudged you — keep your {1}-day streak going', name, item.streak) : t("{0} nudged you — today's question is waiting", name);
+  }
+  if (item.kind === 'duel') {
+    return item.event === 'challenge' ? t('{0} challenged you to a Duel: {1}', name, localize(item.quizTitle)) : t('{0} finished your Duel: see who won', name);
   }
   return t('{0} invited you to a Lobby: {1}', name, localize(item.quizTitle));
 }
