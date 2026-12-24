@@ -58,6 +58,8 @@ import {
   NudgeBodySchema,
   SocialSettingsSchema,
   type SocialSettings,
+  SocialSettingsBodySchema,
+  type SocialSettingsBody,
   CreateLobbyResponseSchema,
   type CreateLobbyResponse,
   ReportBodySchema,
@@ -331,8 +333,8 @@ export async function fetchSocialSettings(): Promise<SocialSettings> {
   return json(await request(`${API_BASE}/social/settings`), SocialSettingsSchema);
 }
 
-export async function updateSocialSettings(body: SocialSettings): Promise<SocialSettings> {
-  return json(await request(`${API_BASE}/social/settings`, { method: 'PUT', body: JSON.stringify(SocialSettingsSchema.parse(body)) }), SocialSettingsSchema);
+export async function updateSocialSettings(body: SocialSettingsBody): Promise<SocialSettings> {
+  return json(await request(`${API_BASE}/social/settings`, { method: 'PUT', body: JSON.stringify(SocialSettingsBodySchema.parse(body)) }), SocialSettingsSchema);
 }
 
 // ---------------------------------------------------------------------------------------------
