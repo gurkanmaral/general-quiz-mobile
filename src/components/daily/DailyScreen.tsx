@@ -1,170 +1,199 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useAccount } from '@/lib/account';
-import { readDailyCache } from '@/lib/dailyContent';
+import { useDailyQuestion } from '@/lib/dailyContent';
+import { answerAt, answersOf, isComplete, type DailyHistory } from '@/lib/dailyHistory';
+import { useFriendsBoard } from '@/lib/friendsToday';
 import { useProgress } from '@/lib/progress';
+import { buildShareText, shareText, webHome } from '@/lib/share';
 import { AppHeader, BackBar, Screen } from '@/ui/Screen';
-import { Body, Button, Display, Icon, Label, PressBlock } from '@/ui/kit';
-import { Archipelago, mapHeight } from '@/ui/islands/Archipelago';
-import { useEnter } from '@/ui/motion';
-import { colors, fonts, islandFor, type IslandKey } from '@/ui/theme';
-import { DailyView } from './DailyView';
+import { Body, Button, Display, Icon, Label, PressBlock, Skeleton } from '@/ui/kit';
+import { colors, fonts, islandFor, islandPages } from '@/ui/theme';
+import { DailyQuestionView, StepChips } from './DailyView';
+import { DayStart } from './DayStart';
+import { DaySummary } from './DaySummary';
 import { WeekStrip } from './Week';
 import { ReminderOffer } from '@/components/ReminderCard';
-import { LOCALE, t, tx } from '@/lib/translate';
+import { LOCALE, t } from '@/lib/translate';
 
-/** Room above the map for the date. */
-const MAP_TOP = 10;
-
-/** The islands the player has landed on: the categories of every Daily they answered. */
-function useVisitedIslands(played: readonly string[]): ReadonlySet<IslandKey> {
-  const key = played.join(',');
-  return useMemo(() => {
-    const cache = readDailyCache();
-    const visited = new Set<IslandKey>();
-    for (const date of key.split(',')) {
-      const category = cache[date]?.question.category;
-      if (category) visited.add(islandFor(category));
-    }
-    return visited;
-  }, [key]);
-}
+/** Which of the player's Dailies this is, counted in played days. */
+const issueNumber = (history: DailyHistory, key: string) => Object.keys(history.plays).filter((answered) => answered < key).length + 1;
 
 /**
- * Today (the first tab) or a Library day (`/day/<date>`), map first: the archipelago stays put in
- * the top of the screen with the day's island in the middle, and the question rides in a white
- * sheet that slides up over it.
+ * Today (the first tab) or a Library day (`/day/<date>`). Before the first answer a player with
+ * Friends sees where everyone is; each question takes the screen in its island's colour; a finished
+ * day becomes a postcard.
  */
 export function DailyScreen({ viewKey }: { viewKey: string }) {
-  const { today, reload, history } = useProgress();
+  const progress = useProgress();
+  const { today, reload, history, ready, streak } = progress;
   const account = useAccount();
+  const { width } = useWindowDimensions();
   const isToday = viewKey === today;
   const scroll = useRef<ScrollViewInstance>(null);
-  const dailyY = useRef(0);
+  const daily = useDailyQuestion(viewKey, history.plays[viewKey]?.questionId);
+  const questions = daily.status === 'ready' ? daily.questions : [];
+  const size = questions.length;
+  const [step, setStep] = useState(0);
+  /** The player left the start map. */
+  const [started, setStarted] = useState(false);
+  /** The player went back from the finished day into one of its stories. */
+  const [reading, setReading] = useState(false);
+  /** The last answer first shows its own story; the postcard waits for "See your day". */
+  const [justAnswered, setJustAnswered] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
   const [refreshes, setRefreshes] = useState(0);
-  const { width } = useWindowDimensions();
   const date = new Date(`${viewKey}T12:00:00`);
   const dateLabel = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'long', day: 'numeric' }).format(date);
-  const dayLabel = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' }).format(date);
 
-  // The day's island: known at once from the cache, otherwise when the question arrives.
-  const [landed, setLanded] = useState<{ day: string; island: IslandKey } | null>(() => {
-    const category = readDailyCache()[viewKey]?.question.category;
-    return category ? { day: viewKey, island: islandFor(category) } : null;
-  });
-  const island = landed?.day === viewKey ? landed.island : null;
-  const onCategory = useCallback((category: string) => setLanded({ day: viewKey, island: islandFor(category) }), [viewKey]);
-  const visited = useVisitedIslands(Object.keys(history.plays));
+  // The first unanswered question when the day opens; answering does not move it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new day, a new set or a loaded history moves the step.
+  useEffect(() => {
+    const open = questions.findIndex((_, position) => !answerAt(history, viewKey, position));
+    setStep(open === -1 ? Math.max(0, size - 1) : open);
+    setReading(false);
+    setStarted(false);
+    setJustAnswered(false);
+  }, [viewKey, size, ready]);
 
-  const mapWidth = Math.min(width, 520);
-  const mapArea = MAP_TOP + mapHeight(mapWidth);
-  const rise = useEnter(600, 550);
-  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - rise.value) * 420 }] }));
+  const answers = answersOf(history, viewKey);
+  const dayDone = size > 0 && isComplete(history, viewKey);
+  const answeredCount = answers.length;
+  const summary = size > 1 && dayDone && !reading && !justAnswered;
+
+  const board = useFriendsBoard(isToday && account.ready ? today : null, `${dayDone}:${refreshes}`);
+  const rows = isToday && board && board.rows.length > 1 ? board.rows : [];
+  const untouched = isToday && size > 1 && account.ready && ready && answeredCount === 0 && !started;
+  const atStart = untouched && rows.length > 1;
+  // The question would only flash by before the start map; wait for the board instead.
+  const settling = account.status === 'loading' || (untouched && board === undefined);
+  const question = questions[Math.min(step, Math.max(0, size - 1))];
+  const asking = Boolean(question) && !summary && !atStart && !settling;
+
+  const top = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []);
+  const goTo = (position: number) => {
+    setStep(position);
+    setJustAnswered(false);
+    setReading(dayDone);
+    top();
+  };
+  const openSummary = () => {
+    setReading(false);
+    setJustAnswered(false);
+    top();
+  };
+
+  const shareAsText = async () => {
+    const play = history.plays[viewKey];
+    if (!play) return;
+    const score = size > 1 ? answers.map(({ play: answer }) => answer.correct) : undefined;
+    setShareFailed(!(await shareText(buildShareText({ issue: issueNumber(history, viewKey), correct: play.correct, score, streak: streak.current, url: webHome }))));
+  };
 
   return (
     <Screen
       scrollRef={scroll}
-      header={isToday ? <AppHeader /> : <BackBar title={t('From the library')} right={<Button size="sm" tone="white" icon="arrow" label={t('Back to today')} onPress={() => router.navigate('/')} />} />}
+      ground={asking && question ? islandPages[islandFor(question.category)] : colors.paper}
+      header={isToday ? <AppHeader /> : <BackBar title={dateLabel} right={<Button size="sm" tone="white" icon="arrow" label={t('Back to today')} onPress={() => router.navigate('/')} />} />}
       contentStyle={styles.content}
-      backdrop={
-        <View style={styles.backdrop}>
-          <View style={[styles.map, { top: MAP_TOP }]}>
-            <Archipelago key={island ? 'map' : 'loading'} width={mapWidth} today={island} visited={visited} todayLabel={isToday ? t('Today') : dayLabel} />
-          </View>
-          <View style={styles.date}>
-            {isToday && <Label style={styles.dateTag}>{t('Daily issue')}</Label>}
-            <Display style={styles.dateText} accessibilityRole="header">
-              {dateLabel}
-            </Display>
-          </View>
-        </View>
+      onRefresh={
+        isToday
+          ? () => {
+              reload();
+              void account.refresh();
+              setRefreshes((value) => value + 1);
+            }
+          : undefined
       }
-      onRefresh={isToday ? () => {
-        reload();
-        void account.refresh();
-        setRefreshes((value) => value + 1);
-      } : undefined}
     >
-      <View style={{ height: mapArea }} pointerEvents="none" />
-      <Animated.View style={[styles.sheet, sheetStyle]}>
-        <View style={styles.grab} />
-        {account.banner && isToday && (
-          <View style={styles.banner}>
-            <Body style={styles.bannerText}>{account.banner}</Body>
-            <Pressable onPress={account.dismissBanner} accessibilityLabel={t('Dismiss')} hitSlop={10}>
-              <Icon name="close" size={18} />
-            </Pressable>
-          </View>
-        )}
-        <View
-          onLayout={(event) => {
-            dailyY.current = event.nativeEvent.layout.y;
-          }}
-        >
-          <DailyView key={`${viewKey}:${refreshes}`} viewKey={viewKey} onCategory={onCategory} onScrollTo={(y) => scroll.current?.scrollTo({ y: mapArea + dailyY.current + y - 12, animated: true })} />
+      {account.banner && isToday && (
+        <View style={styles.banner}>
+          <Body style={styles.bannerText}>{account.banner}</Body>
+          <Pressable onPress={account.dismissBanner} accessibilityLabel={t('Dismiss')} hitSlop={10}>
+            <Icon name="close" size={18} />
+          </Pressable>
         </View>
-        {isToday && (
-          <>
-            <ReminderOffer />
-            <WeekStrip />
-            <PressBlock radius={24} color={colors.sky} flat onPress={() => router.navigate('/library')} accessibilityRole="link" style={styles.libraryLink}>
-              <View style={styles.libraryBody}>
-                <Label>{t('Missed one?')}</Label>
-                <Display style={styles.libraryTitle}>{t('Open the Library')}</Display>
-              </View>
-              <Icon name="arrow" size={22} />
-            </PressBlock>
-          </>
-        )}
-        <View style={styles.footer}>
-          <Display style={styles.h1}>{tx('Know one more {0} today.', <Text style={styles.em}>{t('thing')}</Text>)}</Display>
-          {isToday && (
-            <View style={styles.introNote}>
-              <View style={styles.oneQuestion}>
-                <Text style={styles.oneQuestionText}>{t('1 question')}</Text>
-              </View>
-              <Body style={styles.introText}>{t('One good question, one memorable story. That’s it.')}</Body>
-            </View>
+      )}
+      {daily.status === 'error' ? (
+        <View style={styles.pending}>
+          <Display style={styles.pendingTitle}>{daily.notScheduled ? t('No question yet') : t("Couldn't load the question")}</Display>
+          <Body>{daily.notScheduled ? t('Nothing is scheduled for this day yet. Check back soon.') : t('Check your connection and try again.')}</Body>
+          {!daily.notScheduled && <Button label={t('Try again')} onPress={daily.retry} />}
+        </View>
+      ) : !question || settling ? (
+        <View style={styles.pending}>
+          <Skeleton count={1} height={360} label={t("Loading today's questions")} />
+        </View>
+      ) : atStart ? (
+        <DayStart questions={questions} rows={rows} today={today} dateLabel={dateLabel} width={Math.min(width, 520)} onStart={() => { setStarted(true); top(); }} />
+      ) : (
+        <View style={styles.page}>
+          {summary ? (
+            <DaySummary
+              score={answers.filter(({ play }) => play.correct).length}
+              total={size}
+              streak={streak.current}
+              dateLabel={dateLabel}
+              isToday={isToday}
+              stops={questions.map((item, position) => ({ island: islandFor(item.category), correct: Boolean(answerAt(history, viewKey, position)?.correct) }))}
+              missed={questions.filter((_, position) => !answerAt(history, viewKey, position)?.correct).map((item) => t(item.category))}
+              rows={rows}
+              signedIn={account.ready}
+              width={Math.min(width, 560) - 40}
+              steps={<StepChips questions={questions} history={history} viewKey={viewKey} current={null} onStep={goTo} />}
+              onShareText={() => void shareAsText()}
+              shareFailed={shareFailed}
+              onSignIn={!account.ready && account.status !== 'loading' ? () => account.requireSignIn('/') : null}
+            />
+          ) : (
+            <DailyQuestionView
+              key={`${viewKey}:${question.id}`}
+              viewKey={viewKey}
+              question={question}
+              questions={questions}
+              position={step}
+              dateLabel={dateLabel}
+              onStep={goTo}
+              onAnswer={() => setJustAnswered(true)}
+              onDone={openSummary}
+              onScrollTo={(y) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true })}
+              onShare={() => void shareAsText()}
+              shareFailed={shareFailed}
+            />
           )}
-          <View style={styles.footerLine} />
-          <Text style={styles.footerBrand}>
-            KNO<Text style={styles.em}>.</Text>
-          </Text>
-          <Body style={styles.footerText}>{t('One good question. Every single day.')}</Body>
-          <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link">
+        </View>
+      )}
+      {isToday && (
+        <View style={[styles.page, styles.more]}>
+          {!asking && <ReminderOffer />}
+          {!asking && <WeekStrip />}
+          <PressBlock radius={24} flat onPress={() => router.push('/library')} accessibilityRole="link" style={styles.libraryLink}>
+            <View style={styles.libraryBody}>
+              <Label>{t('Missed one?')}</Label>
+              <Display style={styles.libraryTitle}>{t('Open the Library')}</Display>
+            </View>
+            <Icon name="arrow" size={22} />
+          </PressBlock>
+          <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link" hitSlop={10}>
             <Text style={styles.footerLink}>Privacy · Gizlilik</Text>
           </Pressable>
         </View>
-      </Animated.View>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0, flexGrow: 1 },
-  backdrop: { alignItems: 'center' },
-  map: { position: 'absolute' },
-  date: { alignSelf: 'stretch', paddingHorizontal: 20, gap: 1 },
-  dateTag: { color: colors.muted, fontSize: 10.5 },
-  dateText: { fontSize: 21, lineHeight: 25, letterSpacing: -0.8 },
-  sheet: { flexGrow: 1, gap: 26, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 44, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.white },
-  grab: { position: 'absolute', top: 9, alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.paper },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, backgroundColor: colors.mint },
+  content: { paddingHorizontal: 0, paddingTop: 10, gap: 26 },
+  page: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20 },
+  more: { gap: 26 },
+  pending: { gap: 12, paddingHorizontal: 20 },
+  pendingTitle: { fontSize: 26, lineHeight: 29, letterSpacing: -1 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, padding: 14, borderRadius: 20, backgroundColor: colors.mint },
   bannerText: { flex: 1, fontFamily: fonts.bodyBold },
   libraryLink: { flexDirection: 'row', alignItems: 'center', padding: 18, gap: 12 },
   libraryBody: { flex: 1, gap: 4 },
   libraryTitle: { fontSize: 22, letterSpacing: -0.8 },
-  footer: { gap: 8, alignItems: 'flex-start' },
-  h1: { fontSize: 32, lineHeight: 35, letterSpacing: -1.3 },
-  em: { color: colors.blue, fontFamily: fonts.display },
-  introNote: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  oneQuestion: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.mint },
-  oneQuestionText: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.ink },
-  introText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  footerLine: { alignSelf: 'stretch', height: 2, marginVertical: 10, borderRadius: 1, backgroundColor: colors.panel },
-  footerBrand: { fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.9, color: colors.ink },
-  footerText: { fontSize: 13 },
   footerLink: { fontFamily: fonts.bodyHeavy, fontSize: 13, textDecorationLine: 'underline', color: colors.ink },
 });

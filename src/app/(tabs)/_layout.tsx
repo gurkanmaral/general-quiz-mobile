@@ -9,8 +9,8 @@ import { t } from '@/lib/translate';
 const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: 'index', label: t('Today'), icon: 'today' },
   { name: 'quizzes', label: t('Quizzes'), icon: 'quizzes' },
-  { name: 'lobby', label: t('Lobby'), icon: 'lobby' },
-  { name: 'library', label: t('Library'), icon: 'library' },
+  { name: 'lobby', label: t('Lobby'), icon: 'play' },
+  { name: 'friends', label: t('Friends'), icon: 'lobby' },
   { name: 'profile', label: t('Profile'), icon: 'profile' },
 ];
 

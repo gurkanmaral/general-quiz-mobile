@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FlipInXUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
-import { LOBBY_COMMANDS, LOBBY_MAX_PLAYERS, LOBBY_QUESTION_COUNT, LOBBY_TIME_LIMIT_S, type Friend, type LobbyState, type QuizSummary } from '@/contracts';
+import { LOBBY_COMMANDS, LOBBY_MAX_PLAYERS, LOBBY_QUESTION_COUNT, LOBBY_TIME_LIMIT_S, MIXED_QUIZ_SLUG, type Friend, type LobbyState, type QuizSummary } from '@/contracts';
 import { nameWithTitle, useAccount } from '@/lib/account';
 import { fetchFriends, fetchQuizzes, inviteToLobby } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -10,7 +10,8 @@ import { useProgress } from '@/lib/progress';
 import { copyText, lobbyLink, shareText } from '@/lib/share';
 import { Avatar, Block, Body, Button, Chip, Display, Icon, Kicker, Label, LinkButton, PressBlock } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
-import type { Send } from './useLobby';
+import { TeamChip, TeamPick } from './Teams';
+import { isGuest, type Send } from './useLobby';
 import { localize, t, turkishCaps } from '@/lib/translate';
 
 /** The green Live dot pulses like the web's. */
@@ -86,6 +87,11 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
   const counts = [5, 10, 15, 20].filter((value) => inRange(value, LOBBY_QUESTION_COUNT));
   const times = [10, 15, 20, 25, 30].filter((value) => inRange(value, LOBBY_TIME_LIMIT_S));
 
+  const options: { slug: string; title: string; meta?: string }[] = [
+    { slug: MIXED_QUIZ_SLUG, title: t('Mixed topics') },
+    ...quizzes.map((quiz) => ({ slug: quiz.slug, title: localize(quiz.title), meta: t('{0} · {1} questions', t(quiz.category), quiz.questionCount) })),
+  ];
+
   if (!isHost) {
     return (
       <View style={styles.settings}>
@@ -103,6 +109,12 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
             <Display style={styles.settingValue}>{state.settings.timeLimitS} s</Display>
           </View>
         </View>
+        {state.teams && (
+          <View style={styles.settingTile}>
+            <Label>{t('Mode')}</Label>
+            <Display style={styles.settingValue}>{t('Two teams')}</Display>
+          </View>
+        )}
       </View>
     );
   }
@@ -127,7 +139,7 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
               </PressBlock>
             </View>
             <ScrollView contentContainerStyle={styles.quizList}>
-              {quizzes.map((quiz) => {
+              {options.map((quiz) => {
                 const on = quiz.slug === state.settings.quizSlug;
                 return (
                   <PressBlock
@@ -143,10 +155,8 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
                     style={styles.quizOption}
                   >
                     <View style={styles.quizOptionBody}>
-                      <Text style={styles.quizOptionText}>{localize(quiz.title)}</Text>
-                      <Text style={styles.quizOptionMeta}>
-                        {t('{0} · {1} questions', t(quiz.category), quiz.questionCount)}
-                      </Text>
+                      <Text style={styles.quizOptionText}>{quiz.title}</Text>
+                      {quiz.meta && <Text style={styles.quizOptionMeta}>{quiz.meta}</Text>}
                     </View>
                     {on && <Icon name="check" size={20} />}
                   </PressBlock>
@@ -161,6 +171,9 @@ function Settings({ state, isHost, send }: { state: LobbyState; isHost: boolean;
       </View>
       <View style={styles.settingTile}>
         <Segmented label={t('Time per question')} values={times} current={state.settings.timeLimitS} format={(s) => t('{0}s', s)} onPick={(timeLimitS) => void send(LOBBY_COMMANDS.settings, { timeLimitS })} />
+      </View>
+      <View style={styles.settingTile}>
+        <Segmented label={t('Mode')} values={[0, 1]} current={state.settings.teams ? 1 : 0} format={(value) => (value ? t('Two teams') : t('Everyone for themselves'))} onPick={(value) => void send(LOBBY_COMMANDS.settings, { teams: value === 1 })} />
       </View>
     </View>
   );
@@ -189,6 +202,8 @@ function PlayerSeats({ state, isHost, send }: { state: LobbyState; isHost: boole
                 <View style={styles.tags}>
                   {host && <Chip label={t('Host')} color={colors.cream} />}
                   {me && <Chip label={t('You')} color={colors.sky} />}
+                  {player.guest && <Chip label={t('Guest')} color={colors.panel} />}
+                  {player.team && <TeamChip team={player.team} />}
                   {!player.connected && <Chip label={t('Reconnecting…')} dashed />}
                 </View>
               </View>
@@ -357,9 +372,10 @@ export function WaitingRoom({ state, send }: { state: LobbyState; send: Send }) 
             </Text>
           </View>
         </View>
+        {state.teams && <TeamPick state={state} send={send} />}
         <PlayerSeats state={state} isHost={isHost} send={send} />
       </Block>
-      {me && <InviteFriends state={state} />}
+      {me && !isGuest(state) && <InviteFriends state={state} />}
     </View>
   );
 }

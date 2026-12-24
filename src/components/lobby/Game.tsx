@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
 import { LOBBY_COMMANDS, type LobbyPlayer, type LobbyStanding, type LobbyState } from '@/contracts';
-import { nameWithTitle } from '@/lib/account';
+import { nameWithTitle, useAccount } from '@/lib/account';
 import { haptics } from '@/lib/haptics';
-import { AnswerOption, type OptionState } from '@/components/AnswerOption';
 import { ReportQuestion } from '@/components/ReportQuestion';
 import { UnlockCelebration } from '@/components/Unlocks';
-import { Avatar, Block, Body, Button, Chip, Display, Kicker, Label } from '@/ui/kit';
-import { colors, fonts } from '@/ui/theme';
-import { useCountdown, type Send } from './useLobby';
+import { Avatar, Block, Body, Button, Chip, Display, Kicker, LinkButton } from '@/ui/kit';
+import { colors, fonts, night } from '@/ui/theme';
+import { TeamBoard, teamName } from './Teams';
+import { isGuest, useCountdown, type Send } from './useLobby';
 import { localize, t } from '@/lib/translate';
 
 /** Players still in the Lobby who are playing this game (they're on the leaderboard). */
@@ -32,13 +33,13 @@ function usePreviousRanks(rows: LobbyStanding[]): Map<string, number> {
 }
 
 function StandingChip({ state, player, gained }: { state: LobbyState; player: LobbyPlayer | undefined; gained: number | null }) {
-  if (!player) return <Chip label={t('Left')} dashed />;
-  if (!player.connected) return <Chip label={t('Reconnecting…')} dashed />;
+  if (!player) return <Text style={styles.quiet}>{t('Left')}</Text>;
+  if (!player.connected) return <Text style={styles.quiet}>{t('Reconnecting…')}</Text>;
   if (state.phase === 'reveal') {
     if (gained === null) return null;
     return (
       <Animated.View entering={ZoomIn.springify().damping(10)}>
-        <Chip label={`+${gained}`} color={gained > 0 ? colors.lime : 'transparent'} dashed={gained === 0} />
+        {gained > 0 ? <Chip label={`+${gained}`} color={colors.lime} /> : <Text style={styles.quiet}>+0</Text>}
       </Animated.View>
     );
   }
@@ -48,7 +49,7 @@ function StandingChip({ state, player, gained }: { state: LobbyState; player: Lo
       <Chip label={t('✓ Locked in')} color={colors.lime} />
     </Animated.View>
   ) : (
-    <Chip label={t('Thinking…')} color={colors.paper} />
+    <Text style={styles.quiet}>{t('Thinking…')}</Text>
   );
 }
 
@@ -60,16 +61,18 @@ export function LiveStandings({ state }: { state: LobbyState }) {
   const previous = usePreviousRanks(state.leaderboard);
   const revealing = state.phase === 'reveal';
   const step = state.question ?? state.reveal;
+  const most = Math.max(1, ...state.leaderboard.map((row) => row.score));
   return (
-    <Block radius={28} style={styles.standings}>
+    <View style={styles.standings}>
       <View style={styles.standingsHead}>
         <Display style={styles.standingsTitle}>{t('Standings')}</Display>
         {step && (
-          <Label style={styles.muted}>
-            Q {step.index + 1} / {step.total}
-          </Label>
+          <Text style={styles.quiet}>
+            {step.index + 1} / {step.total}
+          </Text>
         )}
       </View>
+      <TeamBoard state={state} />
       <View style={styles.standingsList} accessibilityLabel={t('Leaderboard')}>
         {state.leaderboard.map((row) => {
           const player = state.players.find((item) => item.id === row.userId);
@@ -79,24 +82,25 @@ export function LiveStandings({ state }: { state: LobbyState }) {
           const me = row.userId === state.me;
           const offline = Boolean(player && !player.connected);
           return (
-            <Animated.View key={row.userId} layout={LinearTransition.springify().damping(17).stiffness(140)} style={[styles.row, me && styles.rowMe, move > 0 && styles.rowUp, offline && styles.rowOffline]}>
+            <Animated.View key={row.userId} layout={LinearTransition.springify().damping(17).stiffness(140)} style={[styles.row, me && styles.rowMe, offline && styles.rowOffline]}>
+              <View style={[styles.reach, { width: `${(row.score / most) * 100}%` }]} />
               <View style={[styles.rank, row.rank === 1 && styles.rankFirst]}>
                 <Text style={styles.rankText}>{row.rank}</Text>
               </View>
               <Avatar id={player?.avatar ?? null} />
               <View style={styles.rowName}>
-                <Text style={styles.rowUser} numberOfLines={1}>
+                <Text style={[styles.rowUser, styles.onNight]} numberOfLines={1}>
                   {player?.username ?? t('Someone who left')}
-                  {me && <Text style={styles.you}>{t(' · you')}</Text>}
+                  {me && <Text style={styles.quiet}>{t(' · you')}</Text>}
                 </Text>
                 <StandingChip state={state} player={player} gained={gained} />
               </View>
               <View style={styles.rowScore}>
-                <Animated.Text key={row.score} entering={gained ? ZoomIn.springify().damping(8) : undefined} style={styles.score}>
+                <Animated.Text key={row.score} entering={gained ? ZoomIn.springify().damping(8) : undefined} style={[styles.score, styles.onNight]}>
                   {row.score}
                 </Animated.Text>
                 {move !== 0 && (
-                  <Text style={[styles.move, { color: move > 0 ? colors.up : colors.down }]} accessibilityLabel={`${move > 0 ? 'up' : 'down'} ${Math.abs(move)}`}>
+                  <Text style={[styles.move, { color: move > 0 ? '#b6f09a' : '#ffb7ab' }]} accessibilityLabel={`${move > 0 ? 'up' : 'down'} ${Math.abs(move)}`}>
                     {move > 0 ? '▲' : '▼'} {Math.abs(move)}
                   </Text>
                 )}
@@ -105,7 +109,7 @@ export function LiveStandings({ state }: { state: LobbyState }) {
           );
         })}
       </View>
-    </Block>
+    </View>
   );
 }
 
@@ -121,7 +125,7 @@ function AnswerTracker({ state, locked }: { state: LobbyState; locked: boolean }
   else if (locked) line = t('Locked in! Waiting for {0} more…', total - answered);
   else line = t('{0} of {1} locked in', answered, total);
   return (
-    <View style={[styles.tracker, everyone && styles.trackerAll]}>
+    <View style={styles.tracker}>
       {total > 1 && (
         <>
           <View style={styles.faces} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -148,18 +152,60 @@ function AnswerTracker({ state, locked }: { state: LobbyState; locked: boolean }
   );
 }
 
-/** The countdown, pinned in the top bar so it never scrolls away. A buzz at 5 seconds if you haven't answered. */
-export function QuestionTimer({ state }: { state: LobbyState }) {
-  const question = state.question!;
-  const left = useCountdown(question.deadline, question.serverNow);
+const RING = 104;
+const RING_STROKE = 9;
+const RING_LENGTH = Math.PI * (RING - RING_STROKE);
+
+/** The countdown as a ring that empties. A buzz at 5 seconds if you haven't answered. */
+function TimerRing({ left, limit, answered }: { left: number; limit: number; answered: boolean }) {
   const seconds = Math.ceil(left / 1000);
-  const answered = question.myAnswer !== null && question.myAnswer !== undefined;
   useEffect(() => {
     if (seconds === 5 && !answered) haptics.warn();
   }, [seconds, answered]);
+  const radius = (RING - RING_STROKE) / 2;
   return (
-    <View style={[styles.timer, left <= 5000 && styles.timerLow]} accessibilityLabel={t('{0} seconds left', seconds)}>
-      <Text style={styles.timerText}>{seconds}</Text>
+    <View style={styles.ring} accessible accessibilityRole="timer" accessibilityLabel={t('{0} seconds left', seconds)}>
+      <Svg width={RING} height={RING} style={styles.ringArt}>
+        <Circle cx={RING / 2} cy={RING / 2} r={radius} fill="none" stroke={night.raised} strokeWidth={RING_STROKE} />
+        {left > 0 && <Circle cx={RING / 2} cy={RING / 2} r={radius} fill="none" stroke={left <= 5000 ? '#ff8a7a' : colors.yellow} strokeWidth={RING_STROKE} strokeLinecap="round" strokeDasharray={[(RING_LENGTH * left) / limit, RING_LENGTH]} />}
+      </Svg>
+      <Text style={styles.ringText} allowFontScaling={false}>
+        {seconds}
+      </Text>
+    </View>
+  );
+}
+
+/** The four answers as big coloured keys, two by two. */
+function NightOptions({ options, chosen, correct, disabled, onPick }: { options: readonly string[]; chosen: number | null; /** Set at the reveal. */ correct?: number; disabled: boolean; onPick?: (index: number) => void }) {
+  const revealed = correct !== undefined;
+  return (
+    <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
+      {options.map((option, index) => {
+        const right = revealed && index === correct;
+        const wrong = revealed && index === chosen && !right;
+        const on = revealed ? right : index === chosen;
+        const dim = (revealed || chosen !== null) && !on;
+        return (
+          <Pressable
+            key={index}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: index === chosen, disabled }}
+            accessibilityLabel={`${option}${right ? ` ✓` : wrong ? ` ×` : ''}`}
+            disabled={disabled}
+            onPress={() => onPick?.(index)}
+            style={({ pressed }) => [styles.option, { backgroundColor: night.options[index % night.options.length] }, on && styles.optionOn, dim && styles.optionDim, pressed && styles.optionPressed]}
+            testID={`lobby-option-${index + 1}`}
+          >
+            <Text style={[styles.optionText, option.length > 28 && styles.optionTextLong]}>{option}</Text>
+            {(right || wrong) && (
+              <View style={[styles.optionMark, { backgroundColor: right ? colors.up : colors.down }]}>
+                <Text style={styles.optionMarkText}>{right ? '✓' : '×'}</Text>
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -177,64 +223,52 @@ export function QuestionView({ state, send }: { state: LobbyState; send: Send })
     if (!ack.ok && ack.code !== 'lobby.alreadyAnswered') setPicked(null);
   };
   return (
-    <Block radius={28} style={styles.card}>
-      <View style={styles.meta}>
-        <Chip label={t('Question {0} / {1}', question.index + 1, question.total)} color={colors.sky} />
-      </View>
-      <View style={styles.progress}>
-        <View style={[styles.progressFill, { width: `${(left / question.limitMs) * 100}%` }]} />
-      </View>
-      <View style={styles.eyebrowRow}>
-        {question.difficulty === 'expert' && <Chip label={t('Expert')} color={colors.coral} />}
-        <Text style={styles.eyebrow}>{localize(question.eyebrow)}</Text>
+    <View style={styles.ask}>
+      <View style={styles.askHead}>
+        <TimerRing left={left} limit={question.limitMs} answered={locked !== null} />
+        <View style={styles.askMeta}>
+          <Text style={styles.counter}>{t('Question {0} / {1}', question.index + 1, question.total)}</Text>
+          <Text style={styles.eyebrow}>{question.difficulty === 'expert' ? `${t('Expert')} · ${localize(question.eyebrow)}` : localize(question.eyebrow)}</Text>
+        </View>
       </View>
       <Animated.View entering={FadeInDown.springify().damping(16)} style={styles.questionBlock}>
         <Display style={styles.question} accessibilityRole="header">
           {localize(question.text)}
         </Display>
-        <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
-          {question.options.map((option, index) => (
-            <AnswerOption key={index} index={index} label={localize(option)} state={locked === index ? 'selected' : 'idle'} disabled={locked !== null || left === 0} onPress={() => void answer(index)} />
-          ))}
-        </View>
+        <NightOptions options={question.options.map(localize)} chosen={locked} disabled={locked !== null || left === 0} onPick={(index) => void answer(index)} />
       </Animated.View>
       <AnswerTracker state={state} locked={locked !== null} />
-    </Block>
+    </View>
   );
 }
 
 export function RevealView({ state }: { state: LobbyState }) {
   const reveal = state.reveal!;
   const mine = reveal.results.find((result) => result.userId === state.me);
-  const optionState = (index: number): OptionState => (index === reveal.correctIndex ? 'correct' : mine?.selectedIndex === index ? 'wrong' : 'idle');
   const correct = Boolean(mine?.correct);
   useEffect(() => {
     if (correct) haptics.correct();
     else haptics.wrong();
   }, [correct]);
   return (
-    <Block radius={28} style={styles.card}>
-      <View style={styles.meta}>
-        <Chip label={t('Question {0} / {1}', reveal.index + 1, reveal.total)} color={colors.sky} />
-        <Label style={styles.muted}>{reveal.index + 1 === reveal.total ? t('Final results next') : t('Next question soon')}</Label>
+    <View style={styles.ask}>
+      <View style={styles.askMeta}>
+        <Text style={styles.counter}>{t('Question {0} / {1}', reveal.index + 1, reveal.total)}</Text>
+        <Text style={styles.eyebrow}>{reveal.index + 1 === reveal.total ? t('Final results next') : t('Next question soon')}</Text>
       </View>
       <Display style={styles.question}>{localize(reveal.text)}</Display>
-      <View style={styles.options}>
-        {reveal.options.map((option, index) => (
-          <AnswerOption key={index} index={index} label={localize(option)} state={optionState(index)} picked={mine?.selectedIndex === index} disabled />
-        ))}
-      </View>
+      <NightOptions options={reveal.options.map(localize)} chosen={mine?.selectedIndex ?? null} correct={reveal.correctIndex} disabled />
       <Animated.View entering={FadeInDown.springify().damping(15)}>
-        <Block flat color={mine?.correct ? colors.correct : colors.blush} style={styles.reveal}>
+        <Block flat radius={28} color={correct ? colors.correct : colors.blush} style={styles.reveal}>
           <Text style={styles.verdict} accessibilityLiveRegion="polite">
             {mine?.correct ? t('+{0} points!', mine.points) : mine?.selectedIndex === null ? t("Time's up — 0 points.") : t('Not this time — 0 points.')}
           </Text>
           <Display style={styles.answerTitle}>{localize(reveal.answerTitle)}</Display>
           <Body>{localize(reveal.summary)}</Body>
-          <ReportQuestion key={reveal.questionSlug} questionSlug={reveal.questionSlug} source="lobby" returnTo={`/lobby/${state.code}`} />
+          {!isGuest(state) && <ReportQuestion key={reveal.questionSlug} questionSlug={reveal.questionSlug} source="lobby" returnTo={`/lobby/${state.code}`} />}
         </Block>
       </Animated.View>
-    </Block>
+    </View>
   );
 }
 
@@ -250,6 +284,7 @@ export function PodiumActions({ state, send }: { state: LobbyState; send: Send }
 }
 
 export function PodiumView({ state }: { state: LobbyState }) {
+  const { openSignIn } = useAccount();
   const ranking = state.podium?.ranking ?? [];
   const mine = ranking.find((row) => row.userId === state.me);
   const top = [ranking[1], ranking[0], ranking[2]].filter((row): row is (typeof ranking)[number] => Boolean(row));
@@ -260,6 +295,12 @@ export function PodiumView({ state }: { state: LobbyState }) {
       <Block radius={28} style={styles.card}>
         <Kicker>{t('Final results · {0}', localize(state.quiz.title))}</Kicker>
         <Display style={styles.podiumTitle}>{mine?.rank === 1 ? t('You won!') : mine ? mine.rank === 2 ? t('You came 2nd') : mine.rank === 3 ? t('You came 3rd') : t('You came {0}th', mine.rank) : t('Podium')}</Display>
+        {state.teams && (
+          <>
+            <Body>{state.teams[0]?.score === state.teams[1]?.score ? t('The teams are level!') : t('{0} wins!', teamName(state.teams[0]!.team))}</Body>
+            <TeamBoard state={state} />
+          </>
+        )}
         <View style={styles.podium} accessibilityLabel={t('Podium')}>
           {top.map((row, index) => (
             <Animated.View key={row.userId} entering={FadeInDown.delay(250 + (2 - index) * 180).springify().damping(12)} style={styles.podiumCol}>
@@ -281,7 +322,7 @@ export function PodiumView({ state }: { state: LobbyState }) {
         <Display style={styles.rankingTitle}>{t('Full ranking')}</Display>
         <View style={styles.ranking} accessibilityLabel={t('Ranking')}>
           {ranking.map((row) => (
-            <View key={row.userId} style={[styles.rankingRow, row.userId === state.me && styles.rowMe]}>
+            <View key={row.userId} style={[styles.rankingRow, row.userId === state.me && styles.rankingMe]}>
               <View style={styles.rank}>
                 <Text style={styles.rankText}>{row.rank}</Text>
               </View>
@@ -298,6 +339,12 @@ export function PodiumView({ state }: { state: LobbyState }) {
           ))}
         </View>
         {mine && <UnlockCelebration unlocks={mine.unlocks} />}
+        {isGuest(state) && (
+          <View style={styles.offer}>
+            <Body>{t('Liked it? With an account you keep your results, badges and streak.')}</Body>
+            <LinkButton label={t('Sign in or create an account')} onPress={() => openSignIn('signIn', '/quizzes')} />
+          </View>
+        )}
       </Block>
     </View>
   );
@@ -305,43 +352,51 @@ export function PodiumView({ state }: { state: LobbyState }) {
 
 const styles = StyleSheet.create({
   card: { padding: 18, gap: 14 },
-  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  muted: { color: colors.muted },
-  timer: { minWidth: 56, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: colors.white },
-  timerLow: { backgroundColor: colors.coral },
-  timerText: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
-  progress: { height: 10, overflow: 'hidden', borderRadius: 999, backgroundColor: colors.white },
-  progressFill: { height: '100%', backgroundColor: colors.blue },
-  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  eyebrow: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.muted },
-  questionBlock: { gap: 14 },
-  question: { fontSize: 27, lineHeight: 30, letterSpacing: -0.8 },
-  options: { gap: 6 },
+  offer: { gap: 6 },
+  ask: { gap: 18 },
+  askHead: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  askMeta: { flex: 1, gap: 7, alignItems: 'flex-start' },
+  counter: { overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: night.raised, fontFamily: fonts.bodyHeavy, fontSize: 14, color: night.text },
+  eyebrow: { fontFamily: fonts.bodyHeavy, fontSize: 14, color: night.soft },
+  ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
+  ringArt: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
+  ringText: { fontFamily: fonts.display, fontSize: 44, letterSpacing: -2, color: night.text, fontVariant: ['tabular-nums'] },
+  questionBlock: { gap: 18 },
+  question: { fontSize: 29, lineHeight: 32, letterSpacing: -1.1, color: night.text },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  option: { flexGrow: 1, flexBasis: '46%', minHeight: 112, alignItems: 'center', justifyContent: 'center', padding: 12, borderRadius: 30, borderWidth: 5, borderColor: 'transparent' },
+  optionOn: { borderColor: colors.white },
+  optionDim: { opacity: 0.42 },
+  optionPressed: { transform: [{ scale: 0.97 }] },
+  optionText: { fontFamily: fonts.display, fontSize: 20, lineHeight: 23, letterSpacing: -0.5, textAlign: 'center', color: colors.ink },
+  optionTextLong: { fontSize: 16, lineHeight: 19 },
+  optionMark: { position: 'absolute', left: 6, top: 6, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  optionMarkText: { fontFamily: fonts.bodyBlack, fontSize: 15, color: colors.white },
   reveal: { gap: 10, padding: 16 },
   verdict: { fontFamily: fonts.bodyBlack, fontSize: 16, color: colors.ink },
   answerTitle: { fontSize: 24, lineHeight: 27 },
-  tracker: { gap: 12, padding: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 20 },
-  trackerAll: { borderColor: 'transparent', backgroundColor: colors.mint },
+  tracker: { gap: 12, padding: 16, borderRadius: 26, backgroundColor: night.deep },
   faces: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   check: { position: 'absolute', right: -6, bottom: -6, width: 17, height: 17, borderRadius: 9, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
   checkText: { fontFamily: fonts.bodyBlack, fontSize: 10, color: colors.ink },
-  meter: { height: 10, overflow: 'hidden', borderRadius: 999, backgroundColor: colors.panel },
+  meter: { height: 10, overflow: 'hidden', borderRadius: 999, backgroundColor: night.raised },
   meterFill: { height: '100%', backgroundColor: colors.lime },
-  trackerLine: { fontFamily: fonts.bodyHeavy, fontSize: 15, color: colors.ink },
-  standings: { padding: 16, gap: 12 },
+  trackerLine: { fontFamily: fonts.bodyHeavy, fontSize: 15, color: night.text },
+  standings: { padding: 18, gap: 12, borderRadius: 34, backgroundColor: night.deep },
   standingsHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  standingsTitle: { fontSize: 24, letterSpacing: -0.7 },
+  standingsTitle: { fontSize: 24, letterSpacing: -0.7, color: night.text },
   standingsList: { gap: 9 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9, borderRadius: 18, backgroundColor: colors.panel },
-  rowMe: { backgroundColor: colors.cream },
-  rowUp: { backgroundColor: colors.correct },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden', minHeight: 60, padding: 9, borderRadius: 28, borderWidth: 3, borderColor: 'transparent', backgroundColor: night.raised },
+  reach: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: night.fill },
+  rowMe: { borderColor: colors.yellow },
   rowOffline: { opacity: 0.55 },
+  quiet: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: '#e1f1ff' },
+  onNight: { color: night.text },
   rank: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.white },
   rankFirst: { backgroundColor: colors.cream },
   rankText: { fontFamily: fonts.display, fontSize: 14, color: colors.ink },
   rowName: { flex: 1, gap: 4, alignItems: 'flex-start' },
   rowUser: { fontFamily: fonts.display, fontSize: 16, color: colors.ink },
-  you: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.muted },
   rowScore: { alignItems: 'flex-end', gap: 2 },
   score: { fontFamily: fonts.display, fontSize: 21, color: colors.ink },
   move: { fontFamily: fonts.bodyBlack, fontSize: 11 },
@@ -349,7 +404,7 @@ const styles = StyleSheet.create({
   podiumTitle: { fontSize: 40, lineHeight: 44, letterSpacing: -1.5 },
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 6 },
   podiumCol: { flex: 1, alignItems: 'center', gap: 6 },
-  podiumName: { fontFamily: fonts.display, fontSize: 15, color: colors.ink, maxWidth: '100%' },
+  podiumName: { marginBottom: 14, fontFamily: fonts.display, fontSize: 15, color: colors.ink, maxWidth: '100%' },
   step: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: 10, borderBottomRightRadius: 10 },
   place: { position: 'absolute', top: -16, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   placeText: { fontFamily: fonts.display, fontSize: 15, color: colors.ink },
@@ -357,6 +412,7 @@ const styles = StyleSheet.create({
   rankingTitle: { fontSize: 22, marginTop: 8 },
   ranking: { gap: 8 },
   rankingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 18, backgroundColor: colors.panel },
+  rankingMe: { backgroundColor: colors.cream },
   rankingSub: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.blue },
   podiumActions: { gap: 10 },
   center: { textAlign: 'center' },

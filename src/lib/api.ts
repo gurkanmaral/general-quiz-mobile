@@ -62,6 +62,36 @@ import {
   type SocialSettingsBody,
   CreateLobbyResponseSchema,
   type CreateLobbyResponse,
+  CreateDuelBodySchema,
+  JoinAsGuestBodySchema,
+  ReviewAnswerResponseSchema,
+  ReviewResponseSchema,
+  type ReviewAnswerResponse,
+  type ReviewResponse,
+  CreateDuelResponseSchema,
+  CreateGroupBodySchema,
+  DuelAnswerBodySchema,
+  DuelAnswerResponseSchema,
+  DuelPreviewSchema,
+  DuelResponseSchema,
+  DuelsResponseSchema,
+  FriendAnswersResponseSchema,
+  FriendsBoardResponseSchema,
+  GroupIdResponseSchema,
+  GroupPreviewSchema,
+  GroupsResponseSchema,
+  type CreateDuelBody,
+  type CreateDuelResponse,
+  type DuelAnswerBody,
+  type DuelAnswerResponse,
+  type DuelPreview,
+  type DuelResponse,
+  type DuelsResponse,
+  type FriendAnswersResponse,
+  type FriendsBoardResponse,
+  type GroupIdResponse,
+  type GroupPreview,
+  type GroupsResponse,
   ReportBodySchema,
   ReportResponseSchema,
   type ReportBody,
@@ -128,7 +158,8 @@ async function request(path: string, init: RequestInit = {}, timeoutMs = API_TIM
   try {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (init.body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(path, { ...init, headers: authHeaders({ ...headers, ...(init.headers as Record<string, string>) }), signal: controller.signal });
+    // No cookies: the API refuses a cookie without an Origin, which native apps don't send.
+    const res = await fetch(path, { credentials: 'omit', ...init, headers: authHeaders({ ...headers, ...(init.headers as Record<string, string>) }), signal: controller.signal });
     // Signing in (or confirming the email code) starts a session: keep its token.
     const issued = res.headers.get('set-auth-token');
     if (issued) await setToken(issued);
@@ -313,7 +344,7 @@ export async function fetchLinkOwner(token: string): Promise<LinkOwnerResponse> 
 // Notifications (Story 4.2). Live updates come over Socket.IO (`realtime.ts`).
 
 export async function fetchNotifications(): Promise<NotificationsResponse> {
-  return json(await request(`${API_BASE}/notifications`), NotificationsResponseSchema);
+  return json(await request(`${API_BASE}/notifications?duels=1`), NotificationsResponseSchema);
 }
 
 export async function markNotificationsRead(): Promise<void> {
@@ -344,6 +375,11 @@ export async function createLobby(quizSlug: string): Promise<CreateLobbyResponse
   return json(await request(`${API_BASE}/lobbies`, { method: 'POST', body: JSON.stringify({ quizSlug }) }), CreateLobbyResponseSchema);
 }
 
+/** Lets a player without an account into one Lobby; the reply's cookie goes with the socket. */
+export async function joinLobbyAsGuest(code: string, name: string): Promise<void> {
+  await noContent(await request(`${API_BASE}/lobbies/${encodeURIComponent(code)}/guests`, { method: 'POST', credentials: 'include', body: JSON.stringify(JoinAsGuestBodySchema.parse({ name })) }));
+}
+
 export async function inviteToLobby(code: string, userId: string): Promise<void> {
   await noContent(await request(`${API_BASE}/lobbies/${encodeURIComponent(code)}/invites`, { method: 'POST', body: JSON.stringify({ userId }) }));
 }
@@ -354,4 +390,72 @@ export async function inviteToLobby(code: string, userId: string): Promise<void>
 /** Reports a revealed Question as wrong; signed-in only and rate-limited (`rateLimited`). */
 export async function reportQuestion(body: ReportBody): Promise<ReportResponse> {
   return json(await request(`${API_BASE}/reports`, { method: 'POST', body: JSON.stringify(ReportBodySchema.parse(body)) }), ReportResponseSchema);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Friends board, Duels and Groups.
+
+export async function fetchFriendsBoard(today: string): Promise<FriendsBoardResponse> {
+  return json(await request(`${API_BASE}/friends/board?today=${encodeURIComponent(today)}`), FriendsBoardResponseSchema);
+}
+
+/** What Friends chose for a Daily question the player has answered too. */
+export async function fetchFriendAnswers(dailyDate: string, position: number): Promise<FriendAnswersResponse> {
+  return json(await request(`${API_BASE}/friends/answers?dailyDate=${encodeURIComponent(dailyDate)}&position=${position}`), FriendAnswersResponseSchema);
+}
+
+export async function fetchDuels(): Promise<DuelsResponse> {
+  return json(await request(`${API_BASE}/duels?open=1`), DuelsResponseSchema);
+}
+
+export async function createDuel(body: CreateDuelBody): Promise<CreateDuelResponse> {
+  return json(await request(`${API_BASE}/duels`, { method: 'POST', body: JSON.stringify(CreateDuelBodySchema.parse(body)) }), CreateDuelResponseSchema);
+}
+
+/** What a Duel link opens (public). */
+export async function fetchDuelPreview(token: string): Promise<DuelPreview> {
+  return json(await request(`${API_BASE}/duels/links/${encodeURIComponent(token)}`), DuelPreviewSchema);
+}
+
+export async function acceptDuel(token: string): Promise<CreateDuelResponse> {
+  return json(await request(`${API_BASE}/duels/links/${encodeURIComponent(token)}/accept`, { method: 'POST' }), CreateDuelResponseSchema);
+}
+
+export async function fetchGroups(today: string): Promise<GroupsResponse> {
+  return json(await request(`${API_BASE}/groups?today=${encodeURIComponent(today)}`), GroupsResponseSchema);
+}
+
+export async function createGroup(name: string): Promise<GroupIdResponse> {
+  return json(await request(`${API_BASE}/groups`, { method: 'POST', body: JSON.stringify(CreateGroupBodySchema.parse({ name })) }), GroupIdResponseSchema);
+}
+
+/** What a Group link opens (public). */
+export async function fetchGroupPreview(token: string): Promise<GroupPreview> {
+  return json(await request(`${API_BASE}/groups/links/${encodeURIComponent(token)}`), GroupPreviewSchema);
+}
+
+export async function joinGroup(token: string): Promise<GroupIdResponse> {
+  return json(await request(`${API_BASE}/groups/links/${encodeURIComponent(token)}/join`, { method: 'POST' }), GroupIdResponseSchema);
+}
+
+/** Leaves a Group (the player's own id), or removes a member as its owner. */
+export async function removeGroupMember(groupId: string, userId: string): Promise<void> {
+  await noContent(await request(`${API_BASE}/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' }));
+}
+
+export async function fetchDuel(id: string): Promise<DuelResponse> {
+  return json(await request(`${API_BASE}/duels/${encodeURIComponent(id)}`), DuelResponseSchema);
+}
+
+export async function answerDuel(id: string, body: DuelAnswerBody): Promise<DuelAnswerResponse> {
+  return json(await request(`${API_BASE}/duels/${encodeURIComponent(id)}/answers`, { method: 'POST', body: JSON.stringify(DuelAnswerBodySchema.parse(body)) }), DuelAnswerResponseSchema);
+}
+
+/** Missed questions that are back today. */
+export async function fetchReview(): Promise<ReviewResponse> {
+  return json(await request(`${API_BASE}/review`), ReviewResponseSchema);
+}
+
+export async function answerReview(slug: string, selectedIndex: number): Promise<ReviewAnswerResponse> {
+  return json(await request(`${API_BASE}/review/${encodeURIComponent(slug)}/answers`, { method: 'POST', body: JSON.stringify({ selectedIndex }) }), ReviewAnswerResponseSchema);
 }

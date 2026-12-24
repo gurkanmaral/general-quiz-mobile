@@ -1,25 +1,37 @@
 import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
-import { useEffect } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { LOBBY_COMMANDS } from '@/contracts';
 import { useAccount } from '@/lib/account';
 import { confirm } from '@/lib/confirm';
-import { LiveStandings, PodiumActions, PodiumView, QuestionTimer, QuestionView, RevealView } from '@/components/lobby/Game';
+import { LiveStandings, PodiumActions, PodiumView, QuestionView, RevealView } from '@/components/lobby/Game';
+import { GuestEntry } from '@/components/lobby/GuestEntry';
+import { Reactions } from '@/components/lobby/Reactions';
 import { useLobby } from '@/components/lobby/useLobby';
 import { WaitingActions, WaitingRoom } from '@/components/lobby/WaitingRoom';
 import { BackBar, Screen } from '@/ui/Screen';
 import { Block, Button, ErrorText, Note, Skeleton } from '@/ui/kit';
+import { night } from '@/ui/theme';
 import { t } from '@/lib/translate';
 
-/** A Lobby (`/lobby/<code>`, FR-27–FR-34): sign-in only; the server sends each player their view. */
+/** The Lobby this app plays as a guest; the way in itself is a cookie. */
+let guestLobby: string | null = null;
+
+/** A Lobby (`/lobby/<code>`, FR-27–FR-34), with an account or just a name; the server sends each player their view. */
 export default function LobbyScreen() {
   const params = useLocalSearchParams<{ code: string }>();
   const code = (params.code ?? '').toUpperCase();
   const { status, ready, requireSignIn } = useAccount();
+  const signedOut = status === 'signedOut' || status === 'unavailable';
+  const [guest, setGuest] = useState(() => guestLobby === code);
+  const { connection, online, send, retry, reactions } = useLobby(code, ready ? 'account' : signedOut && guest ? 'guest' : null);
+  // The guest's way in is gone (another Lobby, a server restart): ask for the name again.
+  const refused = signedOut && guest && connection.status === 'gone' && Boolean(connection.refused);
   useEffect(() => {
-    // Signed-out players sign in first, then come back here (FR-28).
-    if (status === 'signedOut' || status === 'unavailable') requireSignIn(`/lobby/${code}`);
-  }, [status, code, requireSignIn]);
-  const { connection, send, retry } = useLobby(code, ready);
+    if (!refused) return;
+    guestLobby = null;
+    setGuest(false);
+  }, [refused]);
   const navigation = useNavigation();
   const joined = connection.status === 'joined';
   const phase = joined ? connection.state.phase : null;
@@ -39,24 +51,45 @@ export default function LobbyScreen() {
     });
   });
 
+  const live = phase === 'question' || phase === 'reveal';
   const header = (
     <BackBar
-      title={phase === 'question' || phase === 'reveal' ? t('Live game') : t('Lobby {0}', code)}
+      color={live ? night.text : undefined}
+      title={live ? t('Live game') : t('Lobby {0}', code)}
       onBack={() => router.navigate('/lobby')}
-      right={joined && phase === 'question' ? <QuestionTimer state={connection.state} /> : undefined}
     />
   );
-  const footer = !joined ? undefined : phase === 'waiting' ? <WaitingActions state={connection.state} send={send} /> : phase === 'podium' ? <PodiumActions state={connection.state} send={send} /> : undefined;
+  const footer = connection.status === 'joined' && (
+    <>
+      <Reactions state={connection.state} send={send} reactions={reactions} />
+      {phase === 'waiting' && <WaitingActions state={connection.state} send={send} />}
+      {phase === 'podium' && <PodiumActions state={connection.state} send={send} />}
+    </>
+  );
 
-  if (!ready) {
+  if (!ready && !(signedOut && guest)) {
     return (
       <Screen header={header}>
-        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn(`/lobby/${code}`) }}>{t('Sign in to join this Lobby.')}</Note>
+        {signedOut ? (
+          <GuestEntry
+            code={code}
+            onJoined={() => {
+              guestLobby = code;
+              setGuest(true);
+            }}
+          />
+        ) : status === 'signedIn' ? (
+          <Note action={{ label: t('Finish your profile'), onPress: () => requireSignIn(`/lobby/${code}`) }}>{t('Finish your profile first.')}</Note>
+        ) : (
+          <Skeleton count={1} height={200} label={t('Loading…')} />
+        )}
       </Screen>
     );
   }
   return (
-    <Screen header={header} footer={footer}>
+    <Screen header={header} footer={footer || undefined} ground={live ? night.ground : undefined} footerGround={live ? night.deep : undefined} bare={live}>
+      {live && <StatusBar style="light" />}
+      {joined && !online && <Note tone="error">{t('Reconnecting…')}</Note>}
       {connection.status === 'joining' && connection.trouble && <Note tone="error" action={{ label: t('Try again'), onPress: retry }}>{t("Couldn't connect to the Lobby. Check your connection.")}</Note>}
       {connection.status === 'joining' && !connection.trouble && <Skeleton count={2} height={200} label={t('Joining Lobby {0}', code)} />}
       {connection.status === 'gone' && (

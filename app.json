@@ -58,7 +58,8 @@
             ]
           }
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "kno",
     "backgroundColor": "#f3efdf",

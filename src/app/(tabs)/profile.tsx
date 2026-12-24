@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ProfileAward, ProfileResponse } from '@/contracts';
 import { useAccount } from '@/lib/account';
 import { equipTitle, fetchProfile } from '@/lib/api';
@@ -8,37 +8,76 @@ import { useNotifications } from '@/lib/notifications';
 import { useProgress } from '@/lib/progress';
 import { rarityText } from '@/components/Unlocks';
 import { AppHeader, Screen } from '@/ui/Screen';
-import { Avatar, Block, Body, Button, Display, Icon, Kicker, Label, LinkButton, Note, PageTitle, PressBlock, Skeleton } from '@/ui/kit';
+import { Block, Body, Button, Display, Icon, Kicker, LinkButton, Note, PageTitle, PressBlock, RingedAvatar, Skeleton } from '@/ui/kit';
 import { Island } from '@/ui/islands/Island';
-import { colors, fonts } from '@/ui/theme';
-import { localize, serverText, t, tx } from '@/lib/translate';
+import { colors, fonts, islandFor, islandPages, islands, type IslandKey } from '@/ui/theme';
+import { localize, serverText, t } from '@/lib/translate';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; profile: ProfileResponse };
 
-function AwardCard({ award, equipped, busy, onEquip }: { award: ProfileAward; equipped: boolean; busy: boolean; onEquip: (slug: string | null) => void }) {
+type CollectedAward = { award: ProfileAward; quiz: string; island: IslandKey };
+
+/** Stamps never sit quite straight. */
+const TILTS = [-7, 5, -3, 8, -5, 4];
+
+const kindText = (award: ProfileAward) => (award.kind === 'badge' ? t('Badge') : t('Title'));
+
+/** One stamp of the passport; tapping it tells what it is for, or how to earn it. */
+function Stamp({ item, tilt, equipped, busy, onEquip }: { item: CollectedAward; tilt: number; equipped: boolean; busy: boolean; onEquip: (slug: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const { award, quiz, island } = item;
   const name = localize(award.name);
-  const bg = !award.earned ? colors.panel : award.kind === 'badge' ? colors.cream : colors.violet;
+  const label = `${name} (${kindText(award)}${award.earned ? '' : t(', not earned yet')})`;
   return (
-    <Block dashed={!award.earned} color={bg} style={[styles.award, !award.earned && styles.awardLocked]}>
-      <Text style={[styles.awardIcon, !award.earned && styles.locked]}>{award.icon}</Text>
-      <View style={styles.awardBody} accessible accessibilityLabel={`${name} (${award.kind === 'badge' ? t('Badge') : t('Title')}${award.earned ? '' : t(', not earned yet')})`}>
-        <Label>{award.kind === 'badge' ? t('Badge') : t('Title')}</Label>
-        <Display style={styles.awardName}>{name}</Display>
-        <Body style={styles.awardText}>{award.earned ? localize(award.description) : serverText(award.howToEarn ?? '')}</Body>
-        <Text style={styles.rarity}>{rarityText(award.rarity)}</Text>
-        {award.kind === 'title' && award.earned && (
-          <Button
-            size="sm"
-            tone={equipped ? 'lime' : 'white'}
-            label={equipped ? t('Equipped ✓') : t('Equip')}
-            accessibilityLabel={equipped ? t('Unequip {0}', name) : t('Equip {0}', name)}
-            disabled={busy}
-            onPress={() => onEquip(equipped ? null : award.slug)}
-            style={styles.equip}
-          />
-        )}
+    <View style={styles.stamp}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} style={styles.stampPress}>
+        <View style={[styles.discRing, equipped && styles.discEquipped]}>
+          {award.earned ? (
+            <View style={[styles.disc, { backgroundColor: islandPages[island], transform: [{ rotate: `${tilt}deg` }] }]}>
+              <View style={styles.discInner}>
+                <Text style={styles.discIcon}>{award.icon}</Text>
+                <Text style={styles.discName} numberOfLines={3} maxFontSizeMultiplier={1.15}>
+                  {name}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View style={[styles.disc, styles.discEmpty]}>
+              <Text style={[styles.discName, styles.discNameEmpty]} numberOfLines={4} maxFontSizeMultiplier={1.15}>
+                {name}
+              </Text>
+            </View>
+          )}
+        </View>
+        <Text style={styles.stampSub}>
+          {kindText(award)} · {quiz}
+        </Text>
+        {!open && <Text style={styles.stampMore}>{award.earned ? t('Details') : t('How to earn it')}</Text>}
+      </Pressable>
+      {open && (
+        <View style={styles.stampDetail}>
+          <Body style={styles.stampText}>{award.earned ? localize(award.description) : serverText(award.howToEarn ?? '')}</Body>
+          <Body style={styles.stampText}>{rarityText(award.rarity)}</Body>
+        </View>
+      )}
+      {award.kind === 'title' && award.earned && (
+        <Button size="sm" tone={equipped ? 'lime' : 'sky'} label={equipped ? t('Equipped ✓') : t('Equip')} accessibilityLabel={equipped ? t('Unequip {0}', name) : t('Equip {0}', name)} disabled={busy} onPress={() => onEquip(equipped ? null : award.slug)} />
+      )}
+    </View>
+  );
+}
+
+/** The unearned stamp with the fewest right answers to go. */
+function NearestStamp({ item }: { item: CollectedAward }) {
+  const { award, quiz, island } = item;
+  return (
+    <View style={[styles.nearest, { backgroundColor: islands[island].tint }]}>
+      <View style={styles.nearestText}>
+        <Display style={styles.nearestTitle}>{t('Nearest stamp: {0}', localize(award.name))}</Display>
+        <Body style={styles.stampText}>{award.remaining === 1 ? t('{0}: 1 more right answer.', quiz) : t('{0}: {1} more right answers.', quiz, award.remaining ?? 0)}</Body>
       </View>
-    </Block>
+      <Button size="sm" label={t('Play')} onPress={() => router.push(`/play/${award.quizSlug}` as Href)} />
+    </View>
   );
 }
 
@@ -98,6 +137,11 @@ export default function ProfileScreen() {
     }
   };
 
+  const all: CollectedAward[] = state.status === 'ready' ? state.profile.quizzes.flatMap((quiz) => quiz.awards.map((award) => ({ award, quiz: localize(quiz.title), island: islandFor(quiz.category) }))) : [];
+  const earned = all.filter((item) => item.award.earned);
+  const locked = all.filter((item) => !item.award.earned);
+  const nearest = locked.filter((item) => item.award.remaining).sort((a, b) => a.award.remaining! - b.award.remaining!)[0];
+
   if (!ready) {
     return (
       <Screen header={<AppHeader />}>
@@ -127,59 +171,78 @@ export default function ProfileScreen() {
       )}
       {state.status === 'ready' && (
         <>
-          <View style={styles.head}>
-            <View style={styles.headAvatar}>
-              <Avatar id={state.profile.avatar} size="xl" />
-            </View>
-            <View style={styles.headName}>
-              <Kicker>{t('Your profile')}</Kicker>
-              <Display style={styles.name}>
-                {state.profile.username}
-                {state.profile.title && <Text style={styles.title}> · {localize(state.profile.title.name)}</Text>}
-              </Display>
+          <View style={styles.id}>
+            <Pressable onPress={() => openSignIn('profile', '/profile')} accessibilityRole="button" accessibilityLabel={t('Change your avatar or Username')} style={styles.idAvatar}>
+              <RingedAvatar id={state.profile.avatar} size={104} width={6} />
+            </Pressable>
+            <Display style={styles.idName} accessibilityRole="header">
+              {state.profile.username}
+            </Display>
+            {state.profile.title ? (
+              <View style={styles.wearing}>
+                <Text style={styles.idText}>{t('Wearing')}</Text>
+                <View style={styles.titleChip}>
+                  <Text style={styles.titleText}>
+                    {state.profile.title.icon} {localize(state.profile.title.name)}
+                  </Text>
+                </View>
+                <LinkButton label={t('Show no Title')} color={colors.ink} disabled={busy} onPress={() => void onEquip(null)} />
+              </View>
+            ) : (
+              <Text style={styles.idText}>{t('No Title equipped. Unlock one in a quiz, then equip it here.')}</Text>
+            )}
+            <View style={styles.stats}>
+              {[
+                { label: t('Streak'), value: state.profile.streak.current },
+                { label: t('Best streak'), value: state.profile.streak.best },
+                { label: t('Stamps'), value: earned.length },
+              ].map((stat) => (
+                <View key={stat.label} accessible>
+                  <Text style={styles.idText}>{stat.label}</Text>
+                  <Text style={styles.statValue}>{stat.value}</Text>
+                </View>
+              ))}
             </View>
           </View>
-          <View style={styles.stats}>
-            {[
-              { label: t('Streak'), value: `🔥 ${state.profile.streak.current}`, color: colors.cream },
-              { label: t('Best'), value: String(state.profile.streak.best), color: colors.sky },
-              {
-                label: t('Collected'),
-                value: `${state.profile.quizzes.flatMap((quiz) => quiz.awards).filter((award) => award.earned).length}/${state.profile.quizzes.flatMap((quiz) => quiz.awards).length}`,
-                color: colors.mint,
-              },
-            ].map((stat) => (
-              <Block key={stat.label} outerStyle={styles.statOuter} radius={20} color={stat.color} style={styles.stat}>
-                <Label>{stat.label}</Label>
-                <Display style={styles.statValue}>{stat.value}</Display>
-              </Block>
-            ))}
+          {error && <Note tone="error">{error}</Note>}
+          <View style={styles.passport}>
+            {all.length === 0 ? (
+              <Body>{t('Play a quiz to start your collection.')}</Body>
+            ) : (
+              <>
+                <Display style={styles.collectionTitle} accessibilityRole="header">
+                  {earned.length === 0 ? t('Your passport is still empty') : earned.length === 1 ? t('1 stamp in your passport') : t('{0} stamps in your passport', earned.length)}
+                </Display>
+                <Text style={styles.collected}>{t('{0} of {1} collected', earned.length, all.length)}</Text>
+                {earned.length === 0 ? (
+                  <Body>{t('Nothing earned yet. Answer well in a quiz to unlock your first Badge.')}</Body>
+                ) : (
+                  <View style={styles.stamps}>
+                    {earned.map((item, index) => (
+                      <Stamp key={item.award.slug} item={item} tilt={TILTS[index % TILTS.length]!} equipped={state.profile.title?.slug === item.award.slug} busy={busy} onEquip={(slug) => void onEquip(slug)} />
+                    ))}
+                  </View>
+                )}
+                {nearest && <NearestStamp item={nearest} />}
+                {locked.length > 0 && (
+                  <>
+                    <Display style={styles.moreTitle} accessibilityRole="header">
+                      {t('Still to earn')} · {locked.length}
+                    </Display>
+                    <View style={styles.stamps}>
+                      {locked.map((item) => (
+                        <Stamp key={item.award.slug} item={item} tilt={0} equipped={false} busy={busy} onEquip={() => {}} />
+                      ))}
+                    </View>
+                  </>
+                )}
+              </>
+            )}
           </View>
           <View style={styles.menuList}>
-            <MenuLink label={t('Friends')} detail={t('Who played today, nudges and requests')} href="/friends" />
             <MenuLink label={t('Notifications')} detail={t('Requests, nudges and Lobby invites')} href="/notifications" badge={unread} />
             <MenuLink label={t('Settings')} detail={t('Daily reminder, account, nudges, sign out')} href="/settings" />
           </View>
-          <View style={styles.equipInfo}>
-            <Body style={styles.equipText}>
-              {state.profile.title ? (
-                tx('Showing {0} next to your name.', <Text style={styles.bold}>{localize(state.profile.title.name)}</Text>)
-              ) : (
-                t('No Title equipped. Unlock one in a quiz, then equip it here.')
-              )}
-            </Body>
-            {state.profile.title && <LinkButton label={t('Show no Title')} disabled={busy} onPress={() => void onEquip(null)} />}
-          </View>
-          {error && <Note tone="error">{error}</Note>}
-          {state.profile.quizzes.length === 0 && <Note>{t('Play a quiz to start your collection.')}</Note>}
-          {state.profile.quizzes.map((quiz) => (
-            <View key={quiz.slug} style={styles.collection}>
-              <Display style={styles.collectionTitle}>{localize(quiz.title)}</Display>
-              {quiz.awards.map((award) => (
-                <AwardCard key={award.slug} award={award} equipped={state.profile.title?.slug === award.slug} busy={busy} onEquip={(slug) => void onEquip(slug)} />
-              ))}
-            </View>
-          ))}
         </>
       )}
     </Screen>
@@ -191,15 +254,36 @@ const styles = StyleSheet.create({
   signedOut: { padding: 20, gap: 12 },
   signedOutArt: { alignSelf: 'center', marginTop: -6, marginBottom: -14 },
   signedOutTitle: { fontSize: 30, lineHeight: 33, letterSpacing: -1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  headAvatar: {},
-  headName: { flex: 1, gap: 8, alignItems: 'flex-start' },
-  name: { fontSize: 34, lineHeight: 37, letterSpacing: -1.2 },
-  title: { color: colors.blue },
-  stats: { flexDirection: 'row', gap: 6 },
-  statOuter: { flex: 1 },
-  stat: { padding: 12, gap: 4 },
-  statValue: { fontSize: 22 },
+  id: { gap: 14, padding: 24, borderRadius: 36, backgroundColor: colors.yellow, alignItems: 'flex-start' },
+  idAvatar: { transform: [{ rotate: '-4deg' }] },
+  idName: { fontSize: 44, lineHeight: 48, letterSpacing: -2 },
+  idText: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 19, color: colors.ink },
+  wearing: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  titleChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.white },
+  titleText: { fontFamily: fonts.bodyHeavy, fontSize: 14, color: colors.ink },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 26, rowGap: 10 },
+  statValue: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, letterSpacing: -1.8, color: colors.ink },
+  passport: { gap: 14, padding: 20, borderRadius: 36, backgroundColor: colors.white },
+  collected: { fontFamily: fonts.bodyHeavy, fontSize: 14, color: colors.muted },
+  stamps: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 22, marginTop: 6 },
+  stamp: { width: '50%', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  stampPress: { alignItems: 'center', gap: 8 },
+  discRing: { padding: 4, borderRadius: 72, borderWidth: 4, borderColor: 'transparent' },
+  discEquipped: { borderColor: colors.blue },
+  disc: { width: 126, height: 126, borderRadius: 63, borderWidth: 4, borderColor: colors.ink, padding: 6 },
+  discInner: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, padding: 6, borderRadius: 60, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.ink },
+  discEmpty: { alignItems: 'center', justifyContent: 'center', padding: 14, borderWidth: 2.5, borderStyle: 'dashed', borderColor: '#6b7a72' },
+  discIcon: { fontSize: 29, lineHeight: 36 },
+  discName: { fontFamily: fonts.display, fontSize: 13, lineHeight: 15, letterSpacing: -0.3, textAlign: 'center', color: colors.ink },
+  discNameEmpty: { color: '#4d5a54' },
+  stampSub: { fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 16, textAlign: 'center', color: colors.ink },
+  stampMore: { fontFamily: fonts.bodyHeavy, fontSize: 12.5, color: colors.blue },
+  stampDetail: { gap: 4 },
+  stampText: { fontSize: 13, lineHeight: 18 },
+  nearest: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 28 },
+  nearestText: { flex: 1, gap: 2 },
+  nearestTitle: { fontSize: 18, lineHeight: 21 },
+  moreTitle: { fontSize: 22, marginTop: 8 },
   menuList: { gap: 10 },
   menu: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   menuBody: { flex: 1, gap: 2 },
@@ -207,18 +291,5 @@ const styles = StyleSheet.create({
   menuDetail: { fontSize: 13, color: colors.muted },
   badge: { minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: fonts.bodyBlack, fontSize: 11, color: colors.ink },
-  equipInfo: { gap: 6, padding: 16, borderRadius: 20, backgroundColor: '#ebf6ff' },
-  equipText: { fontSize: 14 },
-  bold: { fontFamily: fonts.bodyHeavy },
-  collection: { gap: 10 },
-  collectionTitle: { fontSize: 26, letterSpacing: -0.8 },
-  award: { flexDirection: 'row', gap: 14, padding: 14, alignItems: 'flex-start' },
-  awardLocked: { opacity: 0.75 },
-  awardIcon: { fontSize: 34 },
-  locked: { opacity: 0.35 },
-  awardBody: { flex: 1, gap: 4, alignItems: 'flex-start' },
-  awardName: { fontSize: 20 },
-  awardText: { fontSize: 13, lineHeight: 19 },
-  rarity: { fontFamily: fonts.bodyHeavy, fontSize: 12, color: colors.blue },
-  equip: { marginTop: 6 },
+  collectionTitle: { fontSize: 29, lineHeight: 32, letterSpacing: -1.2 },
 });

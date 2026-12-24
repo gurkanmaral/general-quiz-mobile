@@ -54,7 +54,9 @@ export function Screen({
   refreshing,
   onRefresh,
   scrollRef,
-  backdrop,
+  ground = colors.paper,
+  footerGround = colors.white,
+  bare = false,
 }: {
   children: ReactNode;
   header?: ReactNode;
@@ -64,8 +66,11 @@ export function Screen({
   refreshing?: boolean;
   onRefresh?: () => void;
   scrollRef?: RefObject<ScrollViewInstance | null>;
-  /** Stays put under the top bar while the content scrolls over it (the Today map). */
-  backdrop?: ReactNode;
+  /** The colour everything sits on: the sea, an island's colour or the night. */
+  ground?: string;
+  footerGround?: string;
+  /** No wave ticks. */
+  bare?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   // Inside the tabs the tab bar already covers the home indicator.
@@ -81,11 +86,10 @@ export function Screen({
   };
   return (
     // The status bar area and the top bar sit outside the ScrollView, so content scrolls under neither.
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      {!backdrop && <SeaBackground />}
-      {header && <View style={[styles.top, scrolled && styles.topScrolled]}>{header}</View>}
+    <View style={[styles.root, { paddingTop: insets.top, backgroundColor: ground }]}>
+      {!bare && <SeaBackground />}
+      {header && <View style={[styles.top, { backgroundColor: ground }, scrolled && styles.topScrolled]}>{header}</View>}
       <View style={styles.body}>
-        {backdrop && <View style={styles.backdrop}>{backdrop}</View>}
         <ScrollView
           ref={ref}
           onScroll={onScroll}
@@ -99,7 +103,7 @@ export function Screen({
           {children}
         </ScrollView>
       </View>
-      {footer && <View style={[styles.footer, { paddingBottom: Math.max(bottomInset, 14) }]}>{footer}</View>}
+      {footer && <View style={[styles.footer, { backgroundColor: footerGround, paddingBottom: Math.max(bottomInset, 14) }]}>{footer}</View>}
     </View>
   );
 }
@@ -160,14 +164,14 @@ export function AppHeader() {
 }
 
 /** Top bar for pushed screens: back button and a small title. */
-export function BackBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
+export function BackBar({ title, onBack, right, color = colors.ink }: { title?: string; onBack?: () => void; right?: ReactNode; /** The title's colour on a dark ground. */ color?: string }) {
   return (
     <View style={styles.backBar}>
       <PressBlock flat radius={22} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} accessibilityLabel={t('Back')} style={styles.backButton}>
         <Icon name="back" size={20} />
       </PressBlock>
       {title ? (
-        <Text style={styles.backTitle} numberOfLines={1}>
+        <Text style={[styles.backTitle, { color }]} numberOfLines={1}>
           {turkishCaps(title)}
         </Text>
       ) : (
@@ -179,11 +183,10 @@ export function BackBar({ title, onBack, right }: { title?: string; onBack?: () 
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.paper },
+  root: { flex: 1 },
   body: { flex: 1 },
-  backdrop: { position: 'absolute', left: 0, right: 0, top: 0 },
   content: { paddingHorizontal: 18, paddingTop: 16, gap: 22 },
-  top: { paddingHorizontal: 18, paddingTop: 6, paddingBottom: 10, backgroundColor: colors.paper, zIndex: 2, borderBottomWidth: 1, borderBottomColor: 'transparent' },
+  top: { paddingHorizontal: 18, paddingTop: 6, paddingBottom: 10, zIndex: 2, borderBottomWidth: 1, borderBottomColor: 'transparent' },
   topScrolled: { borderBottomColor: colors.line },
   footer: { gap: 10, paddingHorizontal: 18, paddingTop: 14, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.white, ...shadows.lg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 },

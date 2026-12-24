@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { haptics } from '@/lib/haptics';
@@ -9,11 +9,20 @@ import { t } from '@/lib/translate';
 
 export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong';
 
-const LOOK: Record<OptionState, { bg: string; chip: string; mark: string; hint: string }> = {
+type Look = Record<OptionState, { bg: string; chip: string; mark: string; hint: string; text?: string; ring?: string }>;
+const LOOK: Look = {
   idle: { bg: colors.panel, chip: colors.white, mark: colors.ink, hint: colors.muted },
   selected: { bg: colors.mint, chip: colors.ink, mark: colors.white, hint: '#35691a' },
   correct: { bg: colors.correct, chip: colors.lime, mark: colors.ink, hint: '#2f5e17' },
   wrong: { bg: colors.blush, chip: colors.coral, mark: colors.ink, hint: colors.down },
+};
+
+/** On an island's own colour: white capsules, dark green for the right answer. */
+const ISLAND_LOOK: Look = {
+  idle: { bg: colors.white, chip: colors.panel, mark: colors.ink, hint: colors.muted },
+  selected: { bg: colors.white, chip: colors.ink, mark: colors.white, hint: colors.muted, ring: colors.ink },
+  correct: { bg: colors.up, chip: colors.lime, mark: colors.ink, hint: colors.white, text: colors.white },
+  wrong: { bg: colors.white, chip: colors.down, mark: colors.white, hint: colors.down, text: colors.down },
 };
 
 const CHIP = 36;
@@ -32,6 +41,8 @@ export function AnswerOption({
   picked = state === 'selected' || state === 'wrong',
   disabled,
   onPress,
+  onIsland = false,
+  faces,
 }: {
   index: number;
   label: string;
@@ -40,8 +51,12 @@ export function AnswerOption({
   picked?: boolean;
   disabled?: boolean;
   onPress?: () => void;
+  /** Sits on an island's colour instead of a white panel. */
+  onIsland?: boolean;
+  /** Who chose this option, once revealed. */
+  faces?: ReactNode;
 }) {
-  const look = LOOK[state];
+  const look = (onIsland ? ISLAND_LOOK : LOOK)[state];
   const letter = String.fromCharCode(65 + index);
   const marked = state !== 'idle';
   const still = useReducedMotion();
@@ -91,11 +106,12 @@ export function AnswerOption({
       accessibilityRole="radio"
       accessibilityLabel={`${letter}. ${label}${state === 'correct' ? t(', correct answer') : state === 'wrong' ? t(', your answer, wrong') : ''}`}
       accessibilityState={{ disabled, checked: state === 'selected' || state === 'wrong' }}
-      style={[styles.capsule, { backgroundColor: look.bg }]}
+      style={[styles.capsule, onIsland && styles.capsuleIsland, { backgroundColor: look.bg }, look.ring ? { borderColor: look.ring } : null]}
     >
       <Animated.View style={[styles.row, textStyle]}>
-        <Text style={[styles.text, marked && styles.textMarked]}>{label}</Text>
-        {picked && <Text style={[styles.hint, { color: look.hint }]}>{t('Your pick')}</Text>}
+        <Text style={[styles.text, onIsland && styles.textIsland, marked && styles.textMarked, look.text ? { color: look.text } : null]}>{label}</Text>
+        {faces}
+        {picked && !faces && <Text style={[styles.hint, { color: look.hint }]}>{t('Your pick')}</Text>}
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.chip, { backgroundColor: look.chip }, chipStyle]}>
         <Animated.Text style={[styles.letter, letterStyle]}>{letter}</Animated.Text>
@@ -109,6 +125,8 @@ export function AnswerOption({
 
 const styles = StyleSheet.create({
   capsule: { minHeight: 48, borderRadius: 24, justifyContent: 'center' },
+  capsuleIsland: { minHeight: 58, borderRadius: 29, borderWidth: 3, borderColor: 'transparent' },
+  textIsland: { fontSize: 16.5, lineHeight: 21, fontFamily: fonts.bodyHeavy },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   text: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.ink },
   textMarked: { fontFamily: fonts.bodyHeavy },

@@ -1,9 +1,9 @@
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { LobbyCodeSchema } from '@/contracts';
+import { LobbyCodeSchema, MIXED_QUIZ_SLUG } from '@/contracts';
 import { useAccount } from '@/lib/account';
-import { createLobby, fetchQuizzes } from '@/lib/api';
+import { createLobby } from '@/lib/api';
 import { AppHeader, Screen } from '@/ui/Screen';
 import { Block, Body, Button, Display, ErrorText, Kicker, Note, PageTitle } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
@@ -18,7 +18,6 @@ function readCode(text: string): string {
 }
 
 function JoinCard() {
-  const { requireSignIn } = useAccount();
   const [code, setCode] = useState('');
   const [invalid, setInvalid] = useState(false);
   const join = () => {
@@ -26,7 +25,6 @@ function JoinCard() {
     setInvalid(!parsed.success);
     if (!parsed.success) return;
     const target = `/lobby/${parsed.data}`;
-    if (!requireSignIn(target)) return;
     setCode('');
     router.push(target as Href);
   };
@@ -59,16 +57,13 @@ function JoinCard() {
 
 function CreateCard() {
   const { requireSignIn } = useAccount();
-  const [state, setState] = useState<'idle' | 'busy' | 'failed' | 'empty'>('idle');
-  /** Opens a Lobby on the first quiz; the Host picks another one in the room (FR-27). */
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  /** Opens a Lobby on mixed topics; the Host picks another quiz in the room (FR-27). */
   const create = async () => {
     if (!requireSignIn('/lobby')) return;
     setState('busy');
     try {
-      const { quizzes } = await fetchQuizzes();
-      const first = quizzes[0];
-      if (!first) return setState('empty');
-      const { code } = await createLobby(first.slug);
+      const { code } = await createLobby(MIXED_QUIZ_SLUG);
       setState('idle');
       router.push(`/lobby/${code}`);
     } catch {
@@ -80,7 +75,6 @@ function CreateCard() {
       <Display style={styles.title}>{t('Host a Lobby')}</Display>
       <Body>{t('Choose the quiz, number of questions and timer in the room, then invite your friends.')}</Body>
       {state === 'failed' && <ErrorText>{t("Couldn't create the Lobby. Check your connection and try again.")}</ErrorText>}
-      {state === 'empty' && <ErrorText>{t('There are no quizzes to play yet.')}</ErrorText>}
       <Button label={t('Create Lobby')} tone="ink" size="lg" busy={state === 'busy'} onPress={() => void create()} />
     </Block>
   );
@@ -96,7 +90,7 @@ export default function LobbyTab() {
         <PageTitle>{t('Lobby')}</PageTitle>
       </View>
       {status !== 'loading' && !ready && (
-        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn('/lobby') }}>{t('You need an account to play with friends.')}</Note>
+        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn('/lobby') }}>{t('Join with a code and just a name. To host a Lobby you need an account.')}</Note>
       )}
       <JoinCard />
       <CreateCard />

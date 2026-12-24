@@ -1,102 +1,89 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable } from 'react-native';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { STREAK_REPAIR_DAYS, countsForStreak } from '@/shared';
 import { useAccount } from '@/lib/account';
-import { useDailyQuestion } from '@/lib/dailyContent';
 import type { KnowledgeQuestion } from '@/lib/knowledge';
 import { answerAt, answersOf, isComplete, type DailyHistory } from '@/lib/dailyHistory';
+import { useFriendAnswers } from '@/lib/friendsToday';
 import { haptics } from '@/lib/haptics';
 import { useProgress } from '@/lib/progress';
-import { buildShareText, shareText, webHome } from '@/lib/share';
 import { AnswerOption, type OptionState } from '@/components/AnswerOption';
 import { ReportQuestion } from '@/components/ReportQuestion';
-import { Block, Body, Button, CategoryChip, Display, ErrorText, Icon, Kicker, Label, LinkButton, PressBlock, Skeleton } from '@/ui/kit';
+import { Block, Body, Button, Display, ErrorText, Icon, Kicker, Label, LinkButton, PressBlock } from '@/ui/kit';
 import { Rise } from '@/ui/motion';
 import { Island, ISLAND_BOX } from '@/ui/islands/Island';
-import { colors, fonts, islandFor, islands } from '@/ui/theme';
-import { LOCALE, t } from '@/lib/translate';
-
-export function issueNumber(history: DailyHistory, key: string): number {
-  return Object.keys(history.plays).filter((answered) => answered < key).length + 1;
-}
+import { colors, fonts, islandFor, shadows } from '@/ui/theme';
+import { t } from '@/lib/translate';
+import { OptionFaces, Tease, crowdLine } from './AnswerCrowd';
 
 const youtubeSearchUrl = (query: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
 const open = (url: string) => void WebBrowser.openBrowserAsync(url);
 
-/**
- * One Daily (Today, or a Library day): the cast, the question, the answer, then the story behind it.
- * Same behaviour as the web's Daily page (FR-1–FR-3, FR-6–FR-10).
- */
-export function DailyView({ viewKey, onScrollTo, onCategory }: { viewKey: string; onScrollTo?: (y: number) => void; /** Tells the map which island this day lands on. */ onCategory?: (category: string) => void }) {
-  const { history, ready } = useProgress();
-  const daily = useDailyQuestion(viewKey, history.plays[viewKey]?.questionId);
-  const questions = daily.status === 'ready' ? daily.questions : [];
-  const size = questions.length;
-  // Which of the day's questions is on screen: the first unanswered one when the day opens.
-  const [step, setStep] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new day, a new set or a loaded history moves the step; answering does not.
-  useEffect(() => {
-    const open = questions.findIndex((_, position) => !answerAt(history, viewKey, position));
-    setStep(open === -1 ? Math.max(0, size - 1) : open);
-  }, [viewKey, size, ready]);
-  const question = questions[step];
-  if (daily.status === 'ready' && question) {
-    const goTo = (position: number) => {
-      setStep(position);
-      onScrollTo?.(0);
-    };
-    return (
-      <LoadedDaily
-        key={`${question.id}:${step}`}
-        viewKey={viewKey}
-        question={question}
-        questions={questions}
-        position={step}
-        onStep={goTo}
-        onScrollTo={onScrollTo}
-        onCategory={onCategory}
-      />
-    );
-  }
+/** The day's questions as island chips: answered ones and the next open one can be opened. */
+export function StepChips({ questions, history, viewKey, current, onStep }: { questions: readonly KnowledgeQuestion[]; history: DailyHistory; viewKey: string; /** The question on screen; none on the summary. */ current: number | null; onStep: (position: number) => void }) {
+  const answered = answersOf(history, viewKey).length;
   return (
-    <View style={styles.pending}>
-      {daily.status !== 'error' ? (
-        <Skeleton count={1} height={300} label={t("Loading today's question")} />
-      ) : (
-        <>
-          <Display style={styles.pendingTitle}>{daily.notScheduled ? t('No question yet') : t("Couldn't load the question")}</Display>
-          <Body>{daily.notScheduled ? t('Nothing is scheduled for this day yet. Check back soon.') : t('Check your connection and try again.')}</Body>
-          {!daily.notScheduled && <Button label={t('Try again')} onPress={daily.retry} />}
-        </>
-      )}
+    <View style={styles.steps} accessibilityLabel={t('Today’s questions')}>
+      {questions.map((item, at) => {
+        const answer = answerAt(history, viewKey, at);
+        const reachable = Boolean(answer) || at === answered;
+        const here = at === current;
+        return (
+          <Pressable
+            key={item.id}
+            accessibilityRole="button"
+            accessibilityLabel={t('Question {0}: {1}', at + 1, t(item.category))}
+            accessibilityState={{ selected: here, disabled: !reachable || here }}
+            disabled={!reachable || here}
+            onPress={() => onStep(at)}
+            style={[styles.step, answer && styles.stepAnswered, here && styles.stepCurrent]}
+            testID={`step-${at + 1}`}
+          >
+            <View style={{ width: ISLAND_BOX.width * 0.24, height: ISLAND_BOX.height * 0.24, opacity: here || answer ? 1 : 0.6 }} pointerEvents="none">
+              <Island category={islandFor(item.category)} scale={0.24} />
+            </View>
+            {answer && (
+              <View style={[styles.stepMark, { backgroundColor: answer.correct ? colors.up : colors.down }]}>
+                <Text style={styles.stepMarkText}>{answer.correct ? '✓' : '×'}</Text>
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-/** The sheet's content arrives after the sheet itself, one piece after another. */
-const riseDelay = (step: number) => 900 + step * 80;
-
-/** The Daily once its question has arrived from the backend. */
-function LoadedDaily({
+/** One question of a Daily on its island's colour: the question, the answer with what Friends said, then the story. */
+export function DailyQuestionView({
   viewKey,
   question,
   questions,
   position,
+  dateLabel,
   onStep,
+  onAnswer,
+  onDone,
   onScrollTo,
-  onCategory,
+  onShare,
+  shareFailed,
 }: {
   viewKey: string;
   question: KnowledgeQuestion;
   /** Every question of the day; `position` is this one's index. */
-  questions: KnowledgeQuestion[];
+  questions: readonly KnowledgeQuestion[];
   position: number;
+  dateLabel: string;
   onStep: (position: number) => void;
-  onScrollTo?: (y: number) => void;
-  onCategory?: (category: string) => void;
+  /** An answer is about to be recorded. */
+  onAnswer: () => void;
+  /** Opens the finished day. */
+  onDone: () => void;
+  onScrollTo: (y: number) => void;
+  onShare: () => void;
+  shareFailed: boolean;
 }) {
   const account = useAccount();
   const progress = useProgress();
@@ -104,36 +91,28 @@ function LoadedDaily({
   const isToday = viewKey === today;
   const size = questions.length;
   const stored = answerAt(history, viewKey, position);
-  const dayAnswers = answersOf(history, viewKey);
   const dayDone = isComplete(history, viewKey);
-  const dayScore = dayAnswers.filter(({ play }) => play.correct).length;
   const unanswered = questions.map((_, at) => at).filter((at) => !answerAt(history, viewKey, at));
   const nextOpen = unanswered.find((at) => at > position) ?? unanswered[0] ?? position;
-  // The sheet is already on screen after the first question: the next one switches in quickly.
-  const riseAt = (n: number) => (position > 0 ? 40 + n * 35 : riseDelay(n));
   const previous = stored?.questionId === question.id ? stored : undefined;
   const [selected, setSelected] = useState<number | null>(previous?.selectedIndex ?? null);
   const submitted = Boolean(previous);
   const [saving, setSaving] = useState(false);
-  const [shareFailed, setShareFailed] = useState(false);
   const answerable = progress.ready && progress.canAnswer(viewKey);
+  const friendAnswers = useFriendAnswers(viewKey, position, account.ready && submitted);
+  const resultY = useRef(0);
   const storyY = useRef(0);
+  const island = islandFor(question.category);
 
   useEffect(() => {
     setSelected(previous?.selectedIndex ?? null);
-  }, [viewKey, question.id, previous?.selectedIndex]);
-
-  useEffect(() => {
-    onCategory?.(question.category);
-  }, [onCategory, question.category]);
+  }, [previous?.selectedIndex]);
 
   const countsIfPlayedToday = countsForStreak({ dailyDate: viewKey, playedOn: today });
-  const issue = issueNumber(history, viewKey);
-  const date = new Date(`${viewKey}T12:00:00`);
-  const shortDate = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 
   const submit = async () => {
     if (selected === null || submitted || saving || !answerable) return;
+    onAnswer();
     let outcome = progress.record({ dailyDate: viewKey, position, size, questionId: question.id, selectedIndex: selected, correctIndex: question.correctIndex });
     if (typeof outcome !== 'string') {
       setSaving(true);
@@ -143,16 +122,9 @@ function LoadedDaily({
     if (outcome === 'saved') {
       if (selected === question.correctIndex) haptics.correct();
       else haptics.wrong();
-      setTimeout(() => onScrollTo?.(storyY.current), 450);
+      // The options with everyone's faces stay in view above the answer.
+      setTimeout(() => onScrollTo(resultY.current - 250), 450);
     }
-  };
-
-  const share = async () => {
-    const play = history.plays[viewKey];
-    if (!play) return;
-    const score = size > 1 ? dayAnswers.map(({ play: answer }) => answer.correct) : undefined;
-    const ok = await shareText(buildShareText({ issue, correct: play.correct, score, streak: progress.streak.current, url: webHome }));
-    setShareFailed(!ok);
   };
 
   const optionState = (index: number): OptionState => {
@@ -165,103 +137,92 @@ function LoadedDaily({
 
   return (
     <View style={styles.root}>
-      <View style={styles.panel}>
-        <Rise delay={riseAt(0)} style={styles.meta}>
-          <CategoryChip category={question.category} />
-          <Text style={styles.metaDate}>{size > 1 ? t('Question {0} of {1}', position + 1, size) : isToday ? t('Daily question') : shortDate}</Text>
-        </Rise>
-        {size > 1 && (
-          <Rise delay={riseAt(0)}>
-            <View style={styles.steps} accessibilityLabel={t('Today’s questions')}>
-            {questions.map((item, at) => {
-              const answer = answerAt(history, viewKey, at);
-              const look = islands[islandFor(item.category)];
-              // Answered questions and the next open one can be revisited; later ones wait their turn.
-              const reachable = Boolean(answer) || at === dayAnswers.length;
-              return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Question {0}: {1}', at + 1, t(item.category))}
-                  accessibilityState={{ selected: at === position, disabled: !reachable || at === position }}
-                  disabled={!reachable || at === position}
-                  onPress={() => onStep(at)}
-                  style={[styles.step, { backgroundColor: look.tint, opacity: at === position || answer ? 1 : 0.5 }, at === position && styles.stepCurrent]}
-                >
-                  <View style={{ width: ISLAND_BOX.width * 0.24, height: ISLAND_BOX.height * 0.24 }} pointerEvents="none">
-                    <Island category={islandFor(item.category)} scale={0.24} />
-                  </View>
-                  {answer && (
-                    <View style={[styles.stepMark, { backgroundColor: answer.correct ? colors.up : colors.down }]}>
-                      <Text style={styles.stepMarkText}>{answer.correct ? '✓' : '×'}</Text>
-                    </View>
-                  )}
-                </Pressable>
-              );
-            })}
-            </View>
-          </Rise>
-        )}
-        <Rise delay={riseAt(1)} style={styles.ask}>
-          <Text style={styles.eyebrow}>{question.eyebrow}</Text>
+      <View style={styles.ask}>
+        {size > 1 && <StepChips questions={questions} history={history} viewKey={viewKey} current={position} onStep={onStep} />}
+        <View style={styles.meta}>
+          <View style={styles.category}>
+            <Text style={styles.categoryText}>{t(question.category)}</Text>
+          </View>
+          <Text style={styles.metaText}>{size > 1 ? t('Question {0} of {1}', position + 1, size) : dateLabel}</Text>
+        </View>
+        <Rise delay={60}>
           <Display style={styles.question} accessibilityRole="header">
             {question.question}
           </Display>
         </Rise>
         <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t('Answer choices')}>
-          {question.options.map((option, index) => (
-            <Rise key={option} delay={riseAt(2 + index)}>
-              <AnswerOption index={index} label={option} state={optionState(index)} picked={selected === index} disabled={submitted} onPress={() => setSelected(index)} />
-            </Rise>
-          ))}
+          {question.options.map((option, index) => {
+            const crowd = friendAnswers.filter((item) => item.selectedIndex === index);
+            const mine = submitted && selected === index && account.ready;
+            return (
+              <Rise key={option} delay={110 + index * 45}>
+                <AnswerOption
+                  onIsland
+                  index={index}
+                  label={option}
+                  state={optionState(index)}
+                  picked={selected === index}
+                  disabled={submitted}
+                  onPress={() => setSelected(index)}
+                  faces={mine || crowd.length > 0 ? <OptionFaces answers={crowd} me={mine ? { avatar: account.me?.avatar ?? null } : undefined} /> : undefined}
+                />
+              </Rise>
+            );
+          })}
         </View>
-        <Rise delay={riseAt(6)}>
-          {!submitted ? (
-            <View style={styles.submitArea}>
-              <Button label={saving ? t('Saving…') : t('Reveal the answer')} icon="arrow" size="lg" busy={saving} disabled={selected === null || !answerable} onPress={() => void submit()} />
-              {!progress.error && (
-                <Text style={styles.next}>
-                  {size > 1 && position === 0 && isToday ? t('Five islands, five stories. Answer all five to keep your streak.') : t('Next: the story behind the answer')}
-                </Text>
-              )}
-              {progress.error ? (
-                <View style={styles.noteRow}>
-                  <ErrorText>{progress.error}</ErrorText>
-                  {!progress.ready && <LinkButton label={t('Try again')} onPress={progress.reload} />}
-                </View>
-              ) : (
-                progress.ready &&
-                answerable &&
-                !countsIfPlayedToday && <Body style={styles.lateNote}>{t('This day is more than {0} days ago: it goes into your Library but won’t count for your streak.', STREAK_REPAIR_DAYS)}</Body>
-              )}
-            </View>
-          ) : (
-            <Animated.View entering={FadeInDown.springify().damping(14)}>
-              <Block flat color={correct ? colors.correct : colors.blush} style={styles.result}>
-                <Display style={styles.resultLine} accessibilityLiveRegion="polite">
-                  {correct ? t('You got it.') : t('Not this time—but now you know.')}
-                </Display>
-                {size > 1 && dayDone && <Text style={styles.dayScore}>{t('Today: {0} of {1} right.', dayScore, size)}</Text>}
-                <View style={styles.resultActions}>
-                  {size > 1 && !dayDone ? (
-                    <Button label={t('Next question')} icon="arrow" size="sm" onPress={() => onStep(nextOpen)} />
-                  ) : (
-                    <Button label={shareFailed ? t('Share failed') : t('Share')} tone="white" size="sm" icon="share" onPress={() => void share()} />
-                  )}
-                  {size > 1 && dayDone && position < size - 1 && <Button label={t('Next story')} tone="white" size="sm" icon="arrow" onPress={() => onStep(position + 1)} />}
-                  <Button label={t('Read the story')} tone="white" size="sm" icon="down" onPress={() => onScrollTo?.(storyY.current)} />
-                </View>
-                {!account.ready && account.status !== 'loading' && (
-                  <View style={styles.saveStreak}>
-                    <Body style={styles.saveStreakText}>{t('Keep your streak on every device.')}</Body>
-                    <LinkButton label={t('Sign in to save it')} onPress={() => account.requireSignIn('/')} />
-                  </View>
-                )}
-              </Block>
-            </Animated.View>
-          )}
-        </Rise>
+        {!submitted && (
+          <View style={styles.submitArea}>
+            <Button label={saving ? t('Saving…') : t('Reveal the answer')} icon="arrow" size="lg" busy={saving} disabled={selected === null || !answerable} onPress={() => void submit()} testID="reveal" />
+            {progress.error ? (
+              <View style={styles.noteRow}>
+                <ErrorText>{progress.error}</ErrorText>
+                {!progress.ready && <LinkButton label={t('Try again')} color={colors.ink} onPress={progress.reload} />}
+              </View>
+            ) : (
+              <>
+                {size > 1 && position === 0 && isToday && <Text style={styles.next}>{t('Five islands, five stories. Answer all five to keep your streak.')}</Text>}
+                {progress.ready && answerable && !countsIfPlayedToday && <Text style={styles.next}>{t('This day is more than {0} days ago: it goes into your Library but won’t count for your streak.', STREAK_REPAIR_DAYS)}</Text>}
+              </>
+            )}
+          </View>
+        )}
       </View>
+
+      {submitted && (
+        <Animated.View
+          entering={FadeInDown.springify().damping(16)}
+          style={styles.result}
+          onLayout={(event: LayoutChangeEvent) => {
+            resultY.current = event.nativeEvent.layout.y;
+          }}
+        >
+          <View style={[styles.art, { backgroundColor: colors.paper }]}>
+            <Island category={island} scale={1.05} detail flag={correct} />
+          </View>
+          <View style={styles.resultText}>
+            <Text style={[styles.verdict, { color: correct ? colors.up : colors.down }]} accessibilityLiveRegion="polite">
+              {correct ? t('You got it.') : t('Not this time—but now you know.')}
+            </Text>
+            {friendAnswers.length > 0 && <Display style={styles.crowd}>{crowdLine(friendAnswers, correct, question.options)}</Display>}
+            <Body style={styles.summary}>{question.summary}</Body>
+            {size > 1 ? (
+              <Button size="lg" icon="arrow" label={dayDone ? t('See your day') : t('On to the {0} island', t(questions[nextOpen]?.category ?? ''))} onPress={() => (dayDone ? onDone() : onStep(nextOpen))} testID="next" />
+            ) : (
+              <Button size="lg" icon="share" label={shareFailed ? t('Share failed') : t('Share as text')} onPress={onShare} />
+            )}
+            <View style={styles.resultActions}>
+              {correct && <Tease answers={friendAnswers} options={question.options} question={question.question} />}
+              <Button label={t('Read the story')} tone="sky" icon="down" onPress={() => onScrollTo(storyY.current)} />
+            </View>
+            {!account.ready && account.status !== 'loading' && (
+              <View style={styles.noteRow}>
+                <Body style={styles.saveStreakText}>{t('Keep your streak on every device.')}</Body>
+                <LinkButton label={t('Sign in to save it')} onPress={() => account.requireSignIn('/')} />
+              </View>
+            )}
+          </View>
+        </Animated.View>
+      )}
 
       {submitted && (
         <Animated.View
@@ -274,7 +235,6 @@ function LoadedDaily({
           <View style={styles.storyHead}>
             <Kicker color={colors.cream}>{t('The story behind the answer')}</Kicker>
             <Display style={styles.answerTitle}>{question.answerTitle}</Display>
-            <Body style={styles.summary}>{question.summary}</Body>
             <ReportQuestion key={question.id} questionSlug={question.id} source="daily" returnTo={isToday ? '/' : `/day/${viewKey}`} />
           </View>
 
@@ -329,35 +289,34 @@ function Resource({ small, title, cta, color, onPress }: { small: string; title:
 }
 
 const styles = StyleSheet.create({
-  root: { gap: 30 },
-  pending: { gap: 12 },
-  pendingTitle: { fontSize: 26, lineHeight: 29, letterSpacing: -1 },
-  panel: { gap: 12 },
-  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  metaDate: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.muted },
-  ask: { gap: 4 },
-  eyebrow: { fontFamily: fonts.bodyHeavy, fontSize: 13, color: colors.muted },
-  question: { fontSize: 25, lineHeight: 28, letterSpacing: -1 },
-  options: { gap: 7 },
-  submitArea: { gap: 10, marginTop: 2 },
-  next: { textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 13, color: colors.muted },
-  noteRow: { gap: 6 },
-  lateNote: { fontSize: 13, lineHeight: 19, color: colors.muted },
-  result: { gap: 12, padding: 18 },
-  resultLine: { fontSize: 22, lineHeight: 26, letterSpacing: -0.8 },
-  resultActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  dayScore: { fontFamily: fonts.bodyBlack, fontSize: 17, color: colors.ink },
+  root: { gap: 22 },
+  ask: { gap: 14 },
   steps: { flexDirection: 'row', gap: 8 },
-  step: { flex: 1, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  stepCurrent: { borderWidth: 2, borderColor: colors.ink, transform: [{ translateY: -2 }] },
+  step: { flex: 1, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.45)' },
+  stepAnswered: { backgroundColor: 'rgba(255,255,255,0.75)' },
+  stepCurrent: { backgroundColor: colors.white },
   stepMark: { position: 'absolute', top: -6, right: -4, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   stepMarkText: { fontFamily: fonts.bodyBlack, fontSize: 11, lineHeight: 13, color: colors.white },
-  saveStreak: { gap: 4 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  category: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.white },
+  categoryText: { fontFamily: fonts.bodyHeavy, fontSize: 14, color: colors.ink },
+  metaText: { fontFamily: fonts.bodyHeavy, fontSize: 14, color: colors.ink },
+  question: { fontSize: 29, lineHeight: 32, letterSpacing: -1.1 },
+  options: { gap: 8 },
+  submitArea: { gap: 12, marginTop: 2 },
+  next: { textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 13.5, lineHeight: 19, color: colors.ink },
+  noteRow: { gap: 6 },
+  result: { borderRadius: 32, backgroundColor: colors.white, ...shadows.md },
+  art: { alignItems: 'center', paddingTop: 6, borderTopLeftRadius: 32, borderTopRightRadius: 32 },
+  resultText: { gap: 13, padding: 20 },
+  verdict: { fontFamily: fonts.bodyHeavy, fontSize: 15 },
+  crowd: { fontSize: 25, lineHeight: 28, letterSpacing: -0.9 },
+  summary: { fontSize: 16, lineHeight: 24 },
+  resultActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   saveStreakText: { fontSize: 14 },
-  story: { gap: 22 },
+  story: { gap: 22, padding: 20, borderRadius: 32, backgroundColor: colors.white },
   storyHead: { gap: 12, alignItems: 'flex-start' },
   answerTitle: { fontSize: 36, lineHeight: 39, letterSpacing: -1.4 },
-  summary: { fontSize: 17, lineHeight: 26 },
   facts: { gap: 12 },
   fact: { gap: 6, padding: 18 },
   factValue: { fontSize: 32, lineHeight: 36, letterSpacing: -1.2 },

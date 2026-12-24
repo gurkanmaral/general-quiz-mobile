@@ -312,9 +312,9 @@ export const AVATARS: Record<AvatarId, { label: string; color: string }> = {
 
 const AVATAR_SIZES = { sm: 30, md: 38, lg: 56, xl: 84 } as const;
 
-export function Avatar({ id, size = 'md', faded = false }: { id: AvatarId | null; size?: keyof typeof AVATAR_SIZES; faded?: boolean }) {
+export function Avatar({ id, size = 'md', faded = false }: { id: AvatarId | null; size?: keyof typeof AVATAR_SIZES | number; faded?: boolean }) {
   const avatar = id ? AVATARS[id] : undefined;
-  const side = AVATAR_SIZES[size];
+  const side = typeof size === 'number' ? size : AVATAR_SIZES[size];
   return (
     <View
       accessibilityElementsHidden
@@ -323,6 +323,26 @@ export function Avatar({ id, size = 'md', faded = false }: { id: AvatarId | null
     >
       {id ? <SvgXml xml={AVATAR_ART[id]} width={side} height={side} /> : <Text style={{ fontFamily: fonts.display, fontSize: side * 0.5, lineHeight: side * 0.66, color: colors.muted }}>?</Text>}
     </View>
+  );
+}
+
+/** An avatar in a coloured ring (white, or blue for the player). */
+export function RingedAvatar({ id, size, ring = colors.white, width = 3 }: { id: AvatarId | null; size: number; ring?: string; width?: number }) {
+  return (
+    <View style={{ padding: width, borderRadius: size, backgroundColor: ring }}>
+      <Avatar id={id} size={size} />
+    </View>
+  );
+}
+
+/** "4/5" as the largest thing on the screen, its slash in blue. */
+export function BigScore({ score, total, size = 72, color = colors.ink, slash = colors.blue }: { score: number; total: number; size?: number; color?: string; slash?: string }) {
+  return (
+    <Text style={{ fontFamily: fonts.display, fontSize: size, lineHeight: Math.round(size * 1.12), letterSpacing: -size * 0.06, color }} maxFontSizeMultiplier={1.2}>
+      {score}
+      <Text style={{ color: slash }}>/</Text>
+      {total}
+    </Text>
   );
 }
 

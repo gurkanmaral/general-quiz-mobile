@@ -63,6 +63,29 @@ export const islands: Record<IslandKey, { land: string; shore: string; hill: str
   World: { land: '#2fc4b2', shore: '#b7ece5', hill: '#1ca999', tint: '#d3f3ee' },
 };
 
+/** The screen's ground while a question of that island is open. */
+export const islandPages: Record<IslandKey, string> = {
+  Technology: '#a5df7e',
+  Science: '#6cbcff',
+  Movies: '#ff9c8e',
+  Music: '#ebc1ff',
+  History: '#f7e95a',
+  Books: '#ffb56b',
+  World: '#6fd8ca',
+};
+
+/** The live game: night at sea. */
+export const night = {
+  ground: '#12304f',
+  deep: '#0c2340',
+  raised: '#1c3d63',
+  fill: '#35618f',
+  text: '#ffffff',
+  soft: '#cfe9ff',
+  /** The four answers, in order. */
+  options: ['#ff8a7a', '#6cbcff', '#ffd83d', '#8ed462'],
+} as const;
+
 const ISLAND_ALIASES: Record<string, IslandKey> = {
   technology: 'Technology', tech: 'Technology', teknoloji: 'Technology', computing: 'Technology', internet: 'Technology',
   science: 'Science', bilim: 'Science', nature: 'Science', space: 'Science',

@@ -14,12 +14,11 @@ type NotificationsValue = {
 
 const NotificationsContext = createContext<NotificationsValue | null>(null);
 
-/** Where a notification leads (FR-26): the Friends list, today's Daily, or the Lobby. */
+/** Where a notification leads (FR-26): the Friends list, today's Daily, the Duel or the Lobby. */
 export function notificationTarget(item: Notification): string {
   if (item.kind === 'friendRequest') return '/friends';
   if (item.kind === 'nudge') return '/';
-  // The server lists Duels only for apps that ask for them; this app has no Duel screen yet.
-  if (item.kind === 'duel') return '/friends';
+  if (item.kind === 'duel') return `/duel/${item.duelId}`;
   return `/lobby/${item.code}`;
 }
 

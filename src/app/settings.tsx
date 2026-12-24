@@ -11,42 +11,51 @@ import { Avatar, Block, Body, Button, Display, ErrorText, Field, Kicker, LinkBut
 import { colors, fonts } from '@/ui/theme';
 import { t } from '@/lib/translate';
 
-/** Receiving Nudges from Friends can be turned off (FR-24). */
-function NudgeSetting() {
-  const [value, setValue] = useState<boolean | null>(null);
-  const [error, setError] = useState(false);
+type SocialSetting = 'receiveNudges' | 'shareAnswers';
+
+/** Receiving Nudges (FR-24) and showing Friends one's answers can each be turned off. */
+function SocialSettings() {
+  const [value, setValue] = useState<Record<SocialSetting, boolean> | null>(null);
+  const [failed, setFailed] = useState<SocialSetting | null>(null);
   useEffect(() => {
     let live = true;
     fetchSocialSettings().then(
-      (settings) => live && setValue(settings.receiveNudges),
+      (settings) => live && setValue(settings),
       () => {},
     );
     return () => {
       live = false;
     };
   }, []);
-  const toggle = async (next: boolean) => {
+  const toggle = async (name: SocialSetting, next: boolean) => {
+    if (!value) return;
     const previous = value;
-    setValue(next);
-    setError(false);
+    setValue({ ...value, [name]: next });
+    setFailed(null);
     try {
-      setValue((await updateSocialSettings({ receiveNudges: next })).receiveNudges);
+      setValue(await updateSocialSettings({ [name]: next }));
     } catch {
       setValue(previous);
-      setError(true);
+      setFailed(name);
     }
   };
-  return (
-    <Block style={styles.card}>
+  const card = (name: SocialSetting, title: string, detail: string) => (
+    <Block key={name} style={styles.card}>
       <View style={styles.toggleRow}>
         <View style={styles.toggleText}>
-          <Display style={styles.toggleTitle}>{t('Receive Nudges')}</Display>
-          <Body style={styles.muted}>{t("Friends can remind you when you haven't played today. No emails, ever.")}</Body>
+          <Display style={styles.toggleTitle}>{title}</Display>
+          <Body style={styles.muted}>{detail}</Body>
         </View>
-        <Switch value={value ?? false} disabled={value === null} onValueChange={(next) => void toggle(next)} trackColor={{ true: colors.lime, false: colors.stone }} thumbColor={colors.white} accessibilityLabel={t('Receive Nudges')} />
+        <Switch value={value?.[name] ?? false} disabled={value === null} onValueChange={(next) => void toggle(name, next)} trackColor={{ true: colors.lime, false: colors.stone }} thumbColor={colors.white} accessibilityLabel={title} />
       </View>
-      {error && <ErrorText>{t("Couldn't save this setting. Try again.")}</ErrorText>}
+      {failed === name && <ErrorText>{t("Couldn't save this setting. Try again.")}</ErrorText>}
     </Block>
+  );
+  return (
+    <>
+      {card('receiveNudges', t('Receive Nudges'), t("Friends can remind you when you haven't played today. No emails, ever."))}
+      {card('shareAnswers', t('Show Friends my answers'), t('Friends see which option you chose, only after answering the same question themselves.'))}
+    </>
   );
 }
 
@@ -138,7 +147,7 @@ export default function SettingsScreen() {
         />
       </View>
       <ReminderCard />
-      <NudgeSetting />
+      <SocialSettings />
       <DeleteAccount />
     </Screen>
   );

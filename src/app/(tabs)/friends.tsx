@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { UsernameSchema, type Friend, type FriendRequest, type FriendsResponse } from '@/contracts';
 import { nameWithTitle, useAccount } from '@/lib/account';
 import { ApiProblemError, acceptFriendRequest, dismissFriendRequest, fetchFriends, nudgeFriend, removeFriend, sendFriendRequest } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
+import { useFriendsBoard } from '@/lib/friendsToday';
 import { useProgress } from '@/lib/progress';
 import { friendLink, nudgeLink, shareText } from '@/lib/share';
-import { BackBar, Screen } from '@/ui/Screen';
-import { Avatar, Block, Body, Button, Chip, Display, ErrorText, Field, Kicker, Note, PageTitle, Skeleton } from '@/ui/kit';
+import { DuelList, DuelPicker } from '@/components/friends/Duels';
+import { GroupList } from '@/components/friends/Groups';
+import { Regatta, raceHeadline } from '@/components/friends/Regatta';
+import { AppHeader, Screen } from '@/ui/Screen';
+import { Avatar, Block, Body, Button, Chip, Display, ErrorText, Field, Note, PageTitle, Skeleton } from '@/ui/kit';
 import { colors, fonts } from '@/ui/theme';
 import { t } from '@/lib/translate';
 
@@ -41,6 +46,7 @@ function RequestRow({ request, incoming, busy, onAccept, onDismiss }: { request:
 }
 
 function FriendRow({ friend, busy, onRemove, onNudge }: { friend: Friend; busy: boolean; onRemove: () => void; onNudge: () => void }) {
+  const [picking, setPicking] = useState(false);
   const askRemove = () =>
     void confirm({ title: t('Remove {0}?', friend.username), message: t("You'll stop seeing each other's streaks. You can add them again later."), action: t('Remove Friend') }).then((yes) => {
       if (yes) onRemove();
@@ -55,6 +61,7 @@ function FriendRow({ friend, busy, onRemove, onNudge }: { friend: Friend; busy: 
           </Text>
           <View style={styles.status}>
             <Chip label={`⚡ ${friend.streak}`} color={colors.lime} />
+            {(friend.sharedStreak ?? 0) > 0 && <Chip label={`🤝 ${friend.sharedStreak}`} color={colors.cream} />}
             <Chip label={friend.playedToday ? t('✓ Played today') : t('Not yet today')} color={friend.playedToday ? colors.mint : colors.white} dashed={!friend.playedToday} />
           </View>
         </View>
@@ -62,8 +69,10 @@ function FriendRow({ friend, busy, onRemove, onNudge }: { friend: Friend; busy: 
       <View style={styles.friendActions}>
         {friend.canNudge && <Button size="sm" label={t('👋 Nudge')} disabled={busy} onPress={onNudge} accessibilityLabel={t('Nudge {0}', friend.username)} />}
         {!friend.playedToday && friend.nudged && <Chip label={t('Nudged ✓')} color={colors.sky} />}
+        <Button size="sm" tone="sky" label={t('⚔️ Duel')} onPress={() => setPicking(true)} accessibilityLabel={t('Duel with {0}', friend.username)} />
         <Button size="sm" tone="white" label="⋯" disabled={busy} onPress={askRemove} accessibilityLabel={t('Remove {0}', friend.username)} />
       </View>
+      <DuelPicker friend={friend} visible={picking} onClose={() => setPicking(false)} />
     </Block>
   );
 }
@@ -91,6 +100,12 @@ export default function FriendsScreen() {
   }, [ready, today, attempt]);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  // Coming back to the tab: someone may have played meanwhile.
+  useFocusEffect(reload);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const addY = useRef(0);
+  const board = useFriendsBoard(ready ? today : null, attempt);
+  const racing = board && board.rows.length > 1 ? board.rows : null;
 
   const act = async (action: () => Promise<unknown>, failure: string) => {
     setBusy(true);
@@ -154,24 +169,26 @@ export default function FriendsScreen() {
   const share = (which: 'friend' | 'nudge') => {
     if (state.status !== 'ready') return;
     const token = state.data.linkToken;
-    void shareText(which === 'friend' ? t('Add me on KNO.: {0}', friendLink(token)) : t("Today's KNO. question is waiting: {0}", nudgeLink(token)));
+    void shareText(which === 'friend' ? t('Add me on KNO.: {0}', friendLink(token)) : t("Today's KNO. questions are waiting: {0}", nudgeLink(token)));
   };
 
   if (!ready) {
     return (
-      <Screen header={<BackBar title={t('Friends')} />}>
+      <Screen header={<AppHeader />}>
+        <PageTitle>{t('Friends')}</PageTitle>
         <Note action={{ label: t('Sign in'), onPress: () => requireSignIn('/friends') }}>{t('Sign in to add Friends and see who played today.')}</Note>
       </Screen>
     );
   }
 
-  return (
-    <Screen header={<BackBar title={t('Friends')} />} onRefresh={reload}>
-      <View style={styles.intro}>
-        <Kicker>{t('Play together')}</Kicker>
-        <PageTitle>{t('Friends')}</PageTitle>
-        <Body>{t("See who played today's question, nudge the ones who haven't, and start a quiz night.")}</Body>
-      </View>
+  // Without Friends the first thing to do is adding one; later it moves out of the way.
+  const alone = state.status === 'ready' && state.data.friends.length === 0;
+  const addFriend = (
+    <View
+      onLayout={(event) => {
+        addY.current = event.nativeEvent.layout.y;
+      }}
+    >
       <Block radius={28} style={styles.add}>
         <Display style={styles.addTitle}>{t('Add a Friend')}</Display>
         <Field label={t('Username')} placeholder={t('Their Username')} autoCapitalize="none" autoCorrect={false} returnKeyType="send" value={username} onChangeText={setUsername} onSubmitEditing={() => void submit()} />
@@ -184,8 +201,25 @@ export default function FriendsScreen() {
           <Body style={styles.linkText}>{t("Nudge anyone, anywhere: your Nudge Link opens today's question and says it's from you.")}</Body>
           <Button label={t('Share Nudge Link')} tone="white" size="sm" icon="share" disabled={state.status !== 'ready'} onPress={() => share('nudge')} />
         </View>
-        {note && (note.error ? <ErrorText>{note.text}</ErrorText> : <Note tone="success">{note.text}</Note>)}
       </Block>
+    </View>
+  );
+
+  return (
+    <Screen scrollRef={scroll} header={<AppHeader />} onRefresh={reload}>
+      <View style={styles.intro}>
+        {racing ? (
+          <Display style={styles.headline} accessibilityRole="header">
+            {raceHeadline(racing)}
+          </Display>
+        ) : (
+          <PageTitle>{t('Friends')}</PageTitle>
+        )}
+        <Body>{racing ? t('The race ends on Sunday night.') : t("See who played today, nudge the ones who haven't, and settle it in a Duel.")}</Body>
+        {state.status === 'ready' && !alone && <Button size="sm" tone="white" label={t('Add a Friend')} onPress={() => scroll.current?.scrollTo({ y: addY.current - 12, animated: true })} />}
+      </View>
+      {note && (note.error ? <ErrorText>{note.text}</ErrorText> : <Note tone="success">{note.text}</Note>)}
+      {alone && addFriend}
       {state.status === 'loading' && <Skeleton count={3} height={110} label={t('Loading your Friends')} />}
       {state.status === 'error' && (
         <Note tone="error" action={{ label: t('Try again'), onPress: reload }}>{t("Couldn't load your Friends.")}</Note>
@@ -207,6 +241,9 @@ export default function FriendsScreen() {
               ))}
             </View>
           )}
+          {racing && <Regatta rows={racing} />}
+          <DuelList />
+          <GroupList today={today} version={attempt} />
           <View style={styles.section}>
             <Display style={styles.sectionTitle}>{t('Your Friends')}</Display>
             {state.data.friends.length === 0 ? (
@@ -225,6 +262,7 @@ export default function FriendsScreen() {
               ))}
             </View>
           )}
+          {!alone && addFriend}
         </>
       )}
     </Screen>
@@ -233,6 +271,7 @@ export default function FriendsScreen() {
 
 const styles = StyleSheet.create({
   intro: { gap: 12, alignItems: 'flex-start' },
+  headline: { fontSize: 33, lineHeight: 36, letterSpacing: -1.4 },
   add: { padding: 18, gap: 12 },
   addTitle: { fontSize: 24, letterSpacing: -0.7 },
   linkBox: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, alignItems: 'flex-start' },
