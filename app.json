@@ -10,6 +10,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.kno.quiz",
       "appleTeamId": "J938NY43VU",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "associatedDomains": [
         "applinks:kno.bgm-api.com"
       ]
