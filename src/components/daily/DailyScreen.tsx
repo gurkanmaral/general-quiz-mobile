@@ -71,6 +71,11 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
   const question = questions[Math.min(step, Math.max(0, size - 1))];
   const asking = Boolean(question) && !summary && !atStart && !settling;
 
+  // Once answered, the way on is always under the thumb: nobody has to read to continue.
+  const answered = asking && Boolean(answerAt(history, viewKey, step));
+  const unanswered = questions.map((_, at) => at).filter((at) => !answerAt(history, viewKey, at));
+  const nextOpen = unanswered.find((at) => at > step) ?? unanswered[0] ?? step;
+
   const top = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []);
   const goTo = (position: number) => {
     setStep(position);
@@ -91,10 +96,19 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
     setShareFailed(!(await shareText(buildShareText({ issue: issueNumber(history, viewKey), correct: play.correct, score, streak: streak.current, url: webHome }))));
   };
 
+  const ground = asking && question ? islandPages[islandFor(question.category)] : colors.paper;
   return (
     <Screen
       scrollRef={scroll}
-      ground={asking && question ? islandPages[islandFor(question.category)] : colors.paper}
+      ground={ground}
+      footerGround={ground}
+      footer={
+        !answered ? undefined : size > 1 ? (
+          <Button size="lg" icon="arrow" label={dayDone ? t('See your day') : t('On to the {0} island', t(questions[nextOpen]?.category ?? ''))} onPress={() => (dayDone ? openSummary() : goTo(nextOpen))} testID="next" />
+        ) : (
+          <Button size="lg" icon="share" label={shareFailed ? t('Share failed') : t('Share as text')} onPress={() => void shareAsText()} />
+        )
+      }
       header={isToday ? <AppHeader /> : <BackBar title={dateLabel} right={<Button size="sm" tone="white" icon="arrow" label={t('Back to today')} onPress={() => router.navigate('/')} />} />}
       contentStyle={styles.content}
       onRefresh={
@@ -156,10 +170,7 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
               dateLabel={dateLabel}
               onStep={goTo}
               onAnswer={() => setJustAnswered(true)}
-              onDone={openSummary}
-              onScrollTo={(y) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true })}
-              onShare={() => void shareAsText()}
-              shareFailed={shareFailed}
+              onTop={() => scroll.current?.scrollTo({ y: 0, animated: true })}
             />
           )}
         </View>

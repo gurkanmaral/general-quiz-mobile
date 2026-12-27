@@ -4,6 +4,7 @@ import {
   type DailyQuestion,
   type QUESTION_CATEGORIES,
   type QUESTION_THEMES,
+  type Reveal,
 } from '@/contracts';
 import { LANG } from './translate';
 
@@ -26,6 +27,8 @@ export type KnowledgeQuestion = {
   sourceUrl: string;
   sourceLabel: string;
   theme: (typeof QUESTION_THEMES)[number];
+  /** The scene, option notes and follow-up; missing until they are written for a question. */
+  reveal?: Reveal;
 };
 
 export function toKnowledgeQuestion(daily: DailyQuestion, language: ContentLanguage = LANG): KnowledgeQuestion {
@@ -45,6 +48,7 @@ export function toKnowledgeQuestion(daily: DailyQuestion, language: ContentLangu
     sourceUrl: daily.source.url,
     sourceLabel: text(daily.source.label),
     theme: daily.theme,
+    ...(daily.reveal ? { reveal: daily.reveal } : {}),
   };
 }
 

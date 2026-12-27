@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DailyDateSchema, LocalizedTextSchema } from './common';
+import { RevealSchema } from './reveal';
 
 export const QUESTION_CATEGORIES = ['Movies', 'Books', 'Science', 'History', 'Music', 'Technology', 'World'] as const;
 export const QUESTION_THEMES = ['violet', 'crimson', 'cyan', 'amber', 'coral', 'blue', 'emerald'] as const;
@@ -42,6 +43,8 @@ export const DailyQuestionSchema = z.object({
   /** A video to continue with; optional (Quiz Questions usually have none). */
   video: z.object({ title: LocalizedTextSchema, creator: z.string().min(1), url: z.url() }).optional(),
   source: z.object({ label: LocalizedTextSchema, url: z.url() }),
+  /** What to explore after answering. An app that does not know a newer scene shows the summary and facts instead. */
+  reveal: RevealSchema.optional().catch(undefined),
 });
 export type DailyQuestion = z.infer<typeof DailyQuestionSchema>;
 

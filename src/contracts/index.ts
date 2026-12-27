@@ -1,5 +1,6 @@
 export * from './common';
 export * from './daily';
+export * from './reveal';
 export * from './accounts';
 export * from './quizzes';
 export * from './progress';
