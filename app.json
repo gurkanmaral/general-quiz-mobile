@@ -8,7 +8,11 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.kno.quiz"
+      "bundleIdentifier": "com.kno.quiz",
+      "appleTeamId": "J938NY43VU",
+      "associatedDomains": [
+        "applinks:kno.bgm-api.com"
+      ]
     },
     "android": {
       "adaptiveIcon": {

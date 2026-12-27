@@ -7,7 +7,7 @@ import { localize, t } from '@/lib/translate';
 
 /** `unavailable`: the API could not be reached; the app behaves as signed out (NFR-4). */
 export type AccountStatus = 'loading' | 'signedOut' | 'signedIn' | 'unavailable';
-export type SignInStep = 'signIn' | 'signUp' | 'checkEmail' | 'profile';
+export type SignInStep = 'signIn' | 'signUp' | 'profile';
 
 export type AccountContextValue = {
   status: AccountStatus;

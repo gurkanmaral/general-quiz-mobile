@@ -68,7 +68,7 @@ export const SignUpEmailBodySchema = z.object({
   name: z.string(),
   email: AuthEmailSchema,
   password: AuthPasswordSchema,
-  /** Same-origin path the verification link returns to (FR-5). */
+  /** Same-origin path to return to (FR-5); Better Auth accepts it, KNO. sends no link. */
   callbackURL: z.string().startsWith('/'),
 });
 export type SignUpEmailBody = z.infer<typeof SignUpEmailBodySchema>;
@@ -81,23 +81,6 @@ export const SignInEmailBodySchema = z.object({
 });
 export type SignInEmailBody = z.infer<typeof SignInEmailBodySchema>;
 
-export const EMAIL_CODE_LENGTH = 6;
-export const EmailCodeSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.');
-
-/** Asks for a new email-confirmation code. */
-export const SendVerificationCodeBodySchema = z.object({
-  email: AuthEmailSchema,
-  type: z.literal('email-verification'),
-});
-export type SendVerificationCodeBody = z.infer<typeof SendVerificationCodeBodySchema>;
-
-/** Confirms the email with the code; signs the player in. */
-export const VerifyEmailCodeBodySchema = z.object({
-  email: AuthEmailSchema,
-  otp: EmailCodeSchema,
-});
-export type VerifyEmailCodeBody = z.infer<typeof VerifyEmailCodeBodySchema>;
-
 export const SignInSocialBodySchema = z.object({
   provider: z.literal('google'),
   callbackURL: z.string().startsWith('/'),
@@ -109,7 +92,7 @@ export type SignInSocialBody = z.infer<typeof SignInSocialBodySchema>;
 /** Better Auth's `{ url, redirect }` answer to a social sign-in start. */
 export const SignInSocialResponseSchema = z.object({ url: z.url(), redirect: z.boolean() });
 
-/** Better Auth error body: `{ code, message }` (e.g. `EMAIL_NOT_VERIFIED`, `INVALID_EMAIL_OR_PASSWORD`). */
+/** Better Auth error body: `{ code, message }` (e.g. `USER_ALREADY_EXISTS`, `INVALID_EMAIL_OR_PASSWORD`). */
 export const AuthErrorSchema = z.object({ code: z.string().optional(), message: z.string().optional() });
 
 /** `DELETE /api/v1/me` body: an explicit confirmation so the call cannot happen by accident (FR-4). */

@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AVATAR_IDS, EMAIL_CODE_LENGTH, EmailCodeSchema, PASSWORD_MIN_LENGTH, UsernameSchema, type AvatarId, type MeResponse } from '@/contracts';
+import { AVATAR_IDS, PASSWORD_MIN_LENGTH, UsernameSchema, type AvatarId, type MeResponse } from '@/contracts';
 import { goTo, useAccount, type SignInStep } from '@/lib/account';
-import { ApiProblemError, sendVerificationCode, signInWithEmail, signUpWithEmail, updateProfile, verifyEmailCode } from '@/lib/api';
+import { ApiProblemError, signInWithEmail, signUpWithEmail, updateProfile } from '@/lib/api';
 import { AVATARS, Avatar, Body, Button, Display, ErrorText, Field, Icon, Label, LinkButton, PressBlock } from '@/ui/kit';
-import { colors, fonts } from '@/ui/theme';
-import { serverText, t, tx } from '@/lib/translate';
+import { colors } from '@/ui/theme';
+import { serverText, t } from '@/lib/translate';
 
 const OFFLINE = t("Can't reach KNO. right now. Check your connection and try again.");
 
@@ -32,11 +32,10 @@ function authMessage(error: unknown): string {
 const TITLES: Record<SignInStep, string> = {
   signIn: t('Sign in to KNO.'),
   signUp: t('Create your account'),
-  checkEmail: t('Enter your code'),
   profile: t('Make it yours'),
 };
 
-function EmailForm({ mode, onDone }: { mode: 'signIn' | 'signUp'; onDone: (email: string, outcome: 'signedIn' | 'checkEmail') => Promise<void> }) {
+function EmailForm({ mode, onDone }: { mode: 'signIn' | 'signUp'; onDone: () => Promise<void> }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -49,16 +48,11 @@ function EmailForm({ mode, onDone }: { mode: 'signIn' | 'signUp'; onDone: (email
     try {
       if (mode === 'signUp') {
         await signUpWithEmail({ name: '', email: address, password, callbackURL: '/' });
-        await onDone(address, 'checkEmail');
       } else {
         await signInWithEmail({ email: address, password, rememberMe: true });
-        await onDone(address, 'signedIn');
       }
+      await onDone();
     } catch (caught) {
-      if (caught instanceof ApiProblemError && caught.code === 'EMAIL_NOT_VERIFIED') {
-        await onDone(address, 'checkEmail');
-        return;
-      }
       setError(authMessage(caught));
     } finally {
       setBusy(false);
@@ -80,68 +74,6 @@ function EmailForm({ mode, onDone }: { mode: 'signIn' | 'signUp'; onDone: (email
       />
       {error ? <ErrorText>{error}</ErrorText> : null}
       <Button label={mode === 'signUp' ? t('Create account') : t('Sign in')} size="lg" busy={busy} disabled={!email.trim() || !password} onPress={() => void submit()} />
-    </View>
-  );
-}
-
-function CheckEmail({ email, onConfirmed, onBack }: { email: string; onConfirmed: () => Promise<void>; onBack: () => void }) {
-  const [code, setCode] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [resent, setResent] = useState<'idle' | 'sent' | 'failed'>('idle');
-
-  const verify = async () => {
-    const checked = EmailCodeSchema.safeParse(code.trim());
-    if (!checked.success) {
-      setError(t('Enter the 6-digit code.'));
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      await verifyEmailCode({ email, otp: checked.data });
-      await onConfirmed();
-    } catch (caught) {
-      setError(caught instanceof ApiProblemError ? t('That code is wrong or has expired. Check it or get a new one.') : OFFLINE);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const resend = async () => {
-    try {
-      await sendVerificationCode(email);
-      setResent('sent');
-    } catch {
-      setResent('failed');
-    }
-  };
-
-  return (
-    <View style={styles.form}>
-      <Body>
-        {tx('We sent a 6-digit code to {0}. Enter it to finish signing in.', <Text style={styles.bold}>{email}</Text>)}
-      </Body>
-      <Label>{t('Code')}</Label>
-      <TextInput
-        value={code}
-        onChangeText={(value) => setCode(value.replace(/\D/g, ''))}
-        maxLength={EMAIL_CODE_LENGTH}
-        keyboardType="number-pad"
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
-        autoFocus
-        accessibilityLabel={t('Code')}
-        style={styles.code}
-        onSubmitEditing={() => void verify()}
-      />
-      {error ? <ErrorText>{error}</ErrorText> : null}
-      <Button label={t('Confirm')} size="lg" busy={busy} disabled={code.length !== EMAIL_CODE_LENGTH} onPress={() => void verify()} />
-      <View style={styles.row}>
-        <Button label={resent === 'sent' ? t('New code sent') : t('Send a new code')} tone="white" size="sm" disabled={resent === 'sent'} onPress={() => void resend()} />
-        <LinkButton label={t('Back to sign in')} onPress={onBack} />
-      </View>
-      {resent === 'failed' && <ErrorText>{t('Couldn’t send a new code right now. Try again in a minute.')}</ErrorText>}
     </View>
   );
 }
@@ -198,15 +130,14 @@ function ProfileStep({ onSaved }: { onSaved: (me: MeResponse) => void }) {
   );
 }
 
-/** Sign in, sign up, the 6-digit email code and the profile step (web SignInSheet). */
+/** Sign in, sign up and the profile step (web SignInSheet). */
 export default function SignInScreen() {
   const params = useLocalSearchParams<{ step?: string; returnTo?: string }>();
-  const initial: SignInStep = params.step === 'signUp' || params.step === 'profile' || params.step === 'checkEmail' ? params.step : 'signIn';
+  const initial: SignInStep = params.step === 'signUp' || params.step === 'profile' ? params.step : 'signIn';
   const returnTo = params.returnTo ?? '';
   const { refresh, me } = useAccount();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<SignInStep>(initial);
-  const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   // The profile step is required once signed in; it can be dismissed only when editing a finished profile.
   const canClose = step !== 'profile' || Boolean(me?.profileComplete);
@@ -224,12 +155,6 @@ export default function SignInScreen() {
     const next = await refresh();
     if (next) finish(next);
     else setError(OFFLINE);
-  };
-
-  const onEmailDone = async (address: string, outcome: 'signedIn' | 'checkEmail') => {
-    setEmail(address);
-    if (outcome === 'checkEmail') setStep('checkEmail');
-    else await afterSignIn();
   };
 
   return (
@@ -250,7 +175,7 @@ export default function SignInScreen() {
         {(step === 'signIn' || step === 'signUp') && (
           <>
             <Body>{t('Keep your Streak and Library on every device.')}</Body>
-            <EmailForm key={step} mode={step} onDone={onEmailDone} />
+            <EmailForm key={step} mode={step} onDone={afterSignIn} />
             {error ? <ErrorText>{error}</ErrorText> : null}
             <View style={styles.switch}>
               <Body>{step === 'signIn' ? t('New to KNO.?') : t('Already have an account?')}</Body>
@@ -258,7 +183,6 @@ export default function SignInScreen() {
             </View>
           </>
         )}
-        {step === 'checkEmail' && <CheckEmail email={email} onConfirmed={afterSignIn} onBack={() => setStep('signIn')} />}
         {step === 'profile' && <ProfileStep onSaved={(next) => void refresh().then(() => finish(next))} />}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -273,9 +197,6 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 32, lineHeight: 35, letterSpacing: -1.2 },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   form: { gap: 14 },
-  bold: { fontFamily: fonts.bodyHeavy },
-  code: { height: 64, borderRadius: 24, backgroundColor: colors.panel, textAlign: 'center', fontFamily: fonts.display, fontSize: 30, letterSpacing: 12, color: colors.ink },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   avatars: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   avatarOption: { padding: 4, borderWidth: 3, borderColor: 'transparent', borderRadius: 999 },
   avatarSelected: { borderColor: colors.blue },

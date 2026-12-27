@@ -13,7 +13,7 @@ npm install
 npx expo start            # press i for the iOS simulator, a for Android, or scan the QR code with Expo Go
 ```
 
-In development the app finds the API on the machine running the Expo dev server (port 8787), so simulators and phones on the same Wi-Fi work without configuration. Override with `EXPO_PUBLIC_API_URL` (and `EXPO_PUBLIC_WEB_URL` for shared links). The email confirmation code is **490909** outside production.
+In development the app finds the API on the machine running the Expo dev server (port 8787), so simulators and phones on the same Wi-Fi work without configuration. Release builds use the live server (`https://kno.bgm-api.com`, see `src/lib/config.ts`); `npm run start:live` runs the development app against it. Override with `EXPO_PUBLIC_API_URL` (and `EXPO_PUBLIC_WEB_URL` for shared links).
 
 ## How it works
 
@@ -22,7 +22,7 @@ In development the app finds the API on the machine running the Expo dev server 
 - `src/ui/` — the design system (colours, fonts, hard-shadow blocks, buttons, avatars).
 - `src/contracts`, `src/shared` — copies of the backend's zod contracts and streak/rotation rules. `npm run check:shared` fails when they differ from `../general-quiz-backend`; copy the backend files after a change there.
 - No questions ship with the app: every Daily, Quiz and Lobby question comes from the API. The last 31 Dailies the backend sent are cached so recent days still open offline.
-- Deep links: `kno://lobby/<code>`, `kno://f/<token>`, `kno://n/<token>`.
+- Shared links (`https://kno.bgm-api.com/l|f|n|d|g/<token>`) open straight in the iOS app: `associatedDomains` in `app.json` matches the backend's `apple-app-site-association` (Apple team + bundle id). The same paths work as `kno://…`.
 
 ## Scripts
 

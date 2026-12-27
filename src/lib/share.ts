@@ -53,7 +53,8 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-// Links people share open the web app; the app itself handles kno://lobby/<code> etc.
+// iOS opens these links straight in the app (Universal Links, `associatedDomains` in app.json); without the
+// app they show a page with a kno:// button.
 export const friendLink = (token: string) => `${WEB_URL}/f/${token}`;
 export const nudgeLink = (token: string) => `${WEB_URL}/n/${token}`;
 export const duelLink = (token: string) => `${WEB_URL}/d/${token}`;

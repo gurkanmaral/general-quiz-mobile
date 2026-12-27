@@ -19,8 +19,6 @@ import {
   SoloAnswerBodySchema,
   SoloAnswerResponseSchema,
   SoloGameResponseSchema,
-  SendVerificationCodeBodySchema,
-  VerifyEmailCodeBodySchema,
   SignInEmailBodySchema,
   SignInSocialBodySchema,
   SignInSocialResponseSchema,
@@ -40,7 +38,6 @@ import {
   type SoloAnswerBody,
   type SoloAnswerResponse,
   type SoloGameResponse,
-  type VerifyEmailCodeBody,
   type SignInEmailBody,
   type SignInSocialBody,
   type SignUpEmailBody,
@@ -160,7 +157,7 @@ async function request(path: string, init: RequestInit = {}, timeoutMs = API_TIM
     if (init.body !== undefined) headers['Content-Type'] = 'application/json';
     // No cookies: the API refuses a cookie without an Origin, which native apps don't send.
     const res = await fetch(path, { credentials: 'omit', ...init, headers: authHeaders({ ...headers, ...(init.headers as Record<string, string>) }), signal: controller.signal });
-    // Signing in (or confirming the email code) starts a session: keep its token.
+    // Signing in or up starts a session: keep its token.
     const issued = res.headers.get('set-auth-token');
     if (issued) await setToken(issued);
     return res;
@@ -211,22 +208,13 @@ async function authPost(path: string, body: unknown): Promise<unknown> {
   return res.json().catch(() => ({}));
 }
 
+/** Creates the account; the server signs the player in. */
 export async function signUpWithEmail(body: SignUpEmailBody): Promise<void> {
   await authPost('/sign-up/email', SignUpEmailBodySchema.parse(body));
 }
 
 export async function signInWithEmail(body: SignInEmailBody): Promise<void> {
   await authPost('/sign-in/email', SignInEmailBodySchema.parse(body));
-}
-
-/** Sends a new email-confirmation code. */
-export async function sendVerificationCode(email: string): Promise<void> {
-  await authPost('/email-otp/send-verification-otp', SendVerificationCodeBodySchema.parse({ email, type: 'email-verification' }));
-}
-
-/** Confirms the email with its 6-digit code; the server signs the player in. */
-export async function verifyEmailCode(body: VerifyEmailCodeBody): Promise<void> {
-  await authPost('/email-otp/verify-email', VerifyEmailCodeBodySchema.parse(body));
 }
 
 /** Starts Google sign-in; resolves to the Google URL the browser must open. */
