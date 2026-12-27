@@ -36,10 +36,10 @@ const ChoiceSceneSchema = z.object({
   items: z.array(z.object({ label: LocalizedTextSchema, color: HexColorSchema, result: LocalizedTextSchema })).length(2),
 });
 
-/** Somebody's own words, on a book cover or taped into a logbook. */
+/** Somebody's own words: beside a book cover, taped into a logbook, or alone on a page. */
 const QuoteSceneSchema = z.object({
   type: z.literal('quote'),
-  look: z.enum(['cover', 'logbook']),
+  look: z.enum(['cover', 'logbook', 'page']),
   text: LocalizedTextSchema,
   by: LocalizedTextSchema,
 });
@@ -57,8 +57,20 @@ const StringsSceneSchema = z.object({ type: z.literal('strings'), courses: z.arr
 /** A piece with nothing to hear: how long can you listen? */
 const SilenceSceneSchema = z.object({ type: z.literal('silence'), seconds: z.number().int().positive() });
 
+const PersonSchema = z.object({ name: LocalizedTextSchema, note: LocalizedTextSchema });
+
+/** A small family tree: one person, their children and at most one grandchild under each. */
+const PeopleSceneSchema = z.object({
+  type: z.literal('people'),
+  root: PersonSchema,
+  branches: z.array(PersonSchema.extend({ child: PersonSchema.optional() })).min(1).max(3),
+});
+
 /** Scenes made for a single question. */
-const SpecialSceneSchema = z.object({ type: z.literal('special'), name: z.enum(['venus', 'nepal', 'blood']) });
+const SpecialSceneSchema = z.object({
+  type: z.literal('special'),
+  name: z.enum(['venus', 'nepal', 'blood', 'jellyfish', 'prism', 'runes', 'choir', 'boiling', 'tablet', 'nose']),
+});
 
 export const SceneSchema = z.discriminatedUnion('type', [
   TimelineSceneSchema,
@@ -69,6 +81,7 @@ export const SceneSchema = z.discriminatedUnion('type', [
   ChecklistSceneSchema,
   StringsSceneSchema,
   SilenceSceneSchema,
+  PeopleSceneSchema,
   SpecialSceneSchema,
 ]);
 export type Scene = z.infer<typeof SceneSchema>;

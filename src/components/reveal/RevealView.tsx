@@ -129,7 +129,8 @@ function FollowUp({ followUp }: { followUp: NonNullable<KnowledgeQuestion['revea
   const [guess, setGuess] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const choices = followUp.choices.map((choice) => localize(choice));
-  const long = choices.some((choice) => choice.length > 9);
+  const longest = Math.max(...choices.map((choice) => choice.length));
+  const long = longest > 9;
   const ask = async () => setFailed(!(await shareText(`${localize(followUp.text)}\n${choices.map((choice, at) => `${String.fromCharCode(65 + at)}) ${choice}`).join('\n')}\n\nKNO. ${webHome}`)));
   return (
     <View style={[styles.panel, { backgroundColor: colors.cream }]}>
@@ -151,7 +152,7 @@ function FollowUp({ followUp }: { followUp: NonNullable<KnowledgeQuestion['revea
               style={({ pressed }) => [styles.guess, { backgroundColor: right ? colors.up : wrong ? colors.blush : colors.white, opacity: pressed ? 0.7 : 1 }]}
               testID={`guess-${at + 1}`}
             >
-              <Display style={[long ? styles.guessLong : styles.guessShort, right && { color: colors.white }, wrong && { color: colors.down }]} numberOfLines={long ? 3 : 1} adjustsFontSizeToFit>
+              <Display style={[long ? styles.guessLong : longest > 5 ? styles.guessWord : styles.guessShort, right && { color: colors.white }, wrong && { color: colors.down }]} numberOfLines={long ? 3 : 1} adjustsFontSizeToFit>
                 {choice}
               </Display>
             </Pressable>
@@ -197,6 +198,7 @@ const styles = StyleSheet.create({
   guesses: { flexDirection: 'row', gap: 10 },
   guess: { flex: 1, minHeight: 104, padding: 12, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   guessShort: { fontSize: 32, lineHeight: 39, letterSpacing: -1 },
+  guessWord: { fontSize: 23, lineHeight: 29, letterSpacing: -0.6 },
   guessLong: { textAlign: 'center', fontSize: 19, lineHeight: 24 },
   guessHint: { fontFamily: fonts.bodyBold },
   payoff: { gap: 10 },

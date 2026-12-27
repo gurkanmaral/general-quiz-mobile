@@ -9,13 +9,17 @@ import { Button, Display, Icon } from '@/ui/kit';
 import { useEnter } from '@/ui/motion';
 import { colors, fonts, islands, night, type IslandKey } from '@/ui/theme';
 import { Slider } from './Slider';
+import { Boiling, Choir, Jellyfish, Nose, Prism, Runes, Tablet } from './specials';
 
 type Of<T extends Scene['type']> = Extract<Scene, { type: T }>;
 type Look = { island: IslandKey };
 
+/** Special scenes on white; the others are drawn at night. */
+const DAYLIGHT: readonly string[] = ['nepal', 'blood', 'tablet', 'nose'];
+
 /** Scenes drawn on the night panel; the rest sit on white. */
 export function isNight(scene: Scene): boolean {
-  return scene.type === 'symbol' || scene.type === 'silence' || scene.type === 'strings' || scene.type === 'choice' || (scene.type === 'compare' && Boolean(scene.sweep)) || (scene.type === 'special' && scene.name === 'venus');
+  return scene.type === 'symbol' || scene.type === 'silence' || scene.type === 'strings' || scene.type === 'choice' || (scene.type === 'compare' && Boolean(scene.sweep)) || (scene.type === 'special' && !DAYLIGHT.includes(scene.name));
 }
 
 export function SceneView({ scene, island }: { scene: Scene } & Look) {
@@ -37,7 +41,34 @@ export function SceneView({ scene, island }: { scene: Scene } & Look) {
     case 'silence':
       return <Silence scene={scene} />;
     case 'special':
-      return scene.name === 'venus' ? <Venus /> : scene.name === 'nepal' ? <Nepal /> : <Blood />;
+      return <Special name={scene.name} />;
+    case 'people':
+      return <People scene={scene} island={island} />;
+  }
+}
+
+function Special({ name }: { name: Of<'special'>['name'] }) {
+  switch (name) {
+    case 'venus':
+      return <Venus />;
+    case 'nepal':
+      return <Nepal />;
+    case 'blood':
+      return <Blood />;
+    case 'jellyfish':
+      return <Jellyfish />;
+    case 'prism':
+      return <Prism />;
+    case 'runes':
+      return <Runes />;
+    case 'choir':
+      return <Choir />;
+    case 'boiling':
+      return <Boiling />;
+    case 'tablet':
+      return <Tablet />;
+    case 'nose':
+      return <Nose />;
   }
 }
 
@@ -63,7 +94,7 @@ function Timeline({ scene, island }: { scene: Of<'timeline'> } & Look) {
         // Only round numbers for spans of centuries: the dates themselves are "about".
         const years = gap === undefined ? 0 : gap >= 1000 ? Math.round(gap / 100) * 100 : gap >= 100 ? Math.round(gap / 10) * 10 : gap;
         return (
-          <View key={point.year} style={{ height: heights[at] ?? 46 }}>
+          <View key={point.year} style={gap === undefined ? styles.lastStop : { height: heights[at] }}>
             {gap !== undefined && <View style={[styles.rail, { backgroundColor: at === 0 ? islands[island].hill : colors.coral }]} />}
             <View style={styles.stop}>
               <View style={[styles.dot, { backgroundColor: point.main ? colors.ink : islands[island].hill }]} />
@@ -74,7 +105,7 @@ function Timeline({ scene, island }: { scene: Of<'timeline'> } & Look) {
             </View>
             {gap !== undefined && heights[at]! >= 92 && (
               <View style={styles.spanRow}>
-                <Text style={[styles.span, { backgroundColor: islands[island].tint }]}>{t('about {0} years', count(years))}</Text>
+                <Text style={[styles.span, { backgroundColor: islands[island].tint }]}>{gap < 100 ? t('{0} years', gap) : t('about {0} years', count(years))}</Text>
               </View>
             )}
           </View>
@@ -238,6 +269,15 @@ function Quote({ scene }: { scene: Of<'quote'> }) {
       </View>
     );
   }
+  if (scene.look === 'page') {
+    return (
+      <View style={styles.page} accessible>
+        <Text style={styles.pageMark}>“</Text>
+        <Display style={styles.pageText}>{localize(scene.text)}</Display>
+        <Text style={styles.small}>{localize(scene.by)}</Text>
+      </View>
+    );
+  }
   return (
     <View style={styles.coverRow} accessible>
       <View style={styles.cover}>
@@ -276,6 +316,44 @@ function Checklist({ scene, island }: { scene: Of<'checklist'> } & Look) {
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// People: one person, their children, a grandchild under each
+
+function People({ scene, island }: { scene: Of<'people'> } & Look) {
+  const line = islands[island].hill;
+  return (
+    <View style={styles.people}>
+      <View style={[styles.trunk, { backgroundColor: line }]} />
+      <View style={[styles.person, styles.personRoot]} accessible>
+        <Display style={styles.personMain}>{localize(scene.root.name)}</Display>
+        <Text style={[styles.personNote, { color: colors.white }]}>{localize(scene.root.note)}</Text>
+      </View>
+      <View style={styles.branches}>
+        {scene.branches.map((branch, at) => {
+          const people = branch.child ? [branch, branch.child] : [branch];
+          const only = scene.branches.length === 1;
+          return (
+            <View key={branch.name.en} style={styles.branch}>
+              {!only && <View style={[styles.across, { backgroundColor: line, left: at === 0 ? '50%' : -5, right: at === scene.branches.length - 1 ? '50%' : -5 }]} />}
+              {people.map((person, level) => (
+                <View key={person.name.en} style={styles.branchPerson}>
+                  <View style={[styles.stem, { backgroundColor: line }]} />
+                  <View style={[styles.person, { backgroundColor: level === 0 ? islands[island].tint : colors.panel }]} accessible>
+                    <Display style={styles.personName} numberOfLines={1} adjustsFontSizeToFit>
+                      {localize(person.name)}
+                    </Display>
+                    <Text style={styles.personNote}>{localize(person.note)}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -493,6 +571,7 @@ const styles = StyleSheet.create({
   small: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 19, color: colors.muted },
   rail: { position: 'absolute', left: 10, top: 14, bottom: -14, width: 8, borderRadius: 4 },
   stop: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  lastStop: { minHeight: 46 },
   dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 6, borderColor: colors.white },
   stopText: { flex: 1 },
   stopLabel: { fontSize: 18, lineHeight: 23 },
@@ -542,6 +621,21 @@ const styles = StyleSheet.create({
   doorLight: { position: 'absolute', left: 32, top: 40, width: 22, height: 144, backgroundColor: '#ffffff', transform: [{ skewY: '14deg' }] },
   coverText: { flex: 1, gap: 8 },
   quoteText: { fontSize: 21, lineHeight: 26 },
+  page: { gap: 8, padding: 20, paddingTop: 14, borderRadius: 14, backgroundColor: '#fbf7e6' },
+  pageMark: { height: 44, fontFamily: fonts.display, fontSize: 72, lineHeight: 80, color: colors.coral },
+  pageText: { fontSize: 25, lineHeight: 32 },
+  people: { alignItems: 'center' },
+  person: { alignSelf: 'stretch', alignItems: 'center', gap: 2, paddingHorizontal: 5, paddingVertical: 12, borderRadius: 18 },
+  personRoot: { alignSelf: 'center', paddingHorizontal: 26, backgroundColor: colors.ink },
+  personMain: { fontSize: 24, lineHeight: 29, color: colors.white },
+  personName: { fontSize: 17, lineHeight: 22, letterSpacing: -0.5 },
+  personNote: { textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 17, color: colors.muted },
+  trunk: { position: 'absolute', top: 40, width: 4, height: 52 },
+  branches: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  branch: { flex: 1 },
+  branchPerson: { alignItems: 'center' },
+  across: { position: 'absolute', top: 0, height: 4 },
+  stem: { width: 4, height: 18 },
   checklist: { gap: 10 },
   film: { gap: 10, padding: 14, borderRadius: 20 },
   filmHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
