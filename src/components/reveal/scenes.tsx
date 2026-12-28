@@ -10,6 +10,7 @@ import { useEnter } from '@/ui/motion';
 import { colors, fonts, islands, night, type IslandKey } from '@/ui/theme';
 import { Slider } from './Slider';
 import { Boiling, Choir, Jellyfish, Nose, Prism, Runes, Tablet } from './specials';
+import { EiffelTower, Pantry, Particles, Prints, QrCode, Route, Sax, Spectrum } from './specials2';
 
 type Of<T extends Scene['type']> = Extract<Scene, { type: T }>;
 type Look = { island: IslandKey };
@@ -44,6 +45,8 @@ export function SceneView({ scene, island }: { scene: Scene } & Look) {
       return <Special name={scene.name} />;
     case 'people':
       return <People scene={scene} island={island} />;
+    case 'count':
+      return <Count scene={scene} island={island} />;
   }
 }
 
@@ -69,6 +72,22 @@ function Special({ name }: { name: Of<'special'>['name'] }) {
       return <Tablet />;
     case 'nose':
       return <Nose />;
+    case 'pantry':
+      return <Pantry />;
+    case 'route':
+      return <Route />;
+    case 'sax':
+      return <Sax />;
+    case 'particles':
+      return <Particles />;
+    case 'tower':
+      return <EiffelTower />;
+    case 'spectrum':
+      return <Spectrum />;
+    case 'qrcode':
+      return <QrCode />;
+    case 'prints':
+      return <Prints />;
   }
 }
 
@@ -92,7 +111,7 @@ function Timeline({ scene, island }: { scene: Of<'timeline'> } & Look) {
       {points.map((point, at) => {
         const gap = gaps[at];
         // Only round numbers for spans of centuries: the dates themselves are "about".
-        const years = gap === undefined ? 0 : gap >= 1000 ? Math.round(gap / 100) * 100 : gap >= 100 ? Math.round(gap / 10) * 10 : gap;
+        const years = gap === undefined ? 0 : gap >= 10_000 ? Math.round(gap / 1000) * 1000 : gap >= 1000 ? Math.round(gap / 100) * 100 : gap >= 100 ? Math.round(gap / 10) * 10 : gap;
         return (
           <View key={point.year} style={gap === undefined ? styles.lastStop : { height: heights[at] }}>
             {gap !== undefined && <View style={[styles.rail, { backgroundColor: at === 0 ? islands[island].hill : colors.coral }]} />}
@@ -141,6 +160,43 @@ function Bars({ scene, island }: { scene: Of<'compare'> } & Look) {
           <Bar share={item.value / most} color={item.main ? colors.coral : islands[island].hill} delay={120 + at * 110} />
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Shapes per row and the cell each one sits in. */
+const SHAPES = {
+  triangle: { across: 11, width: 28, height: 26, path: 'M13 1L24 22H2Z' },
+  star: { across: 7, width: 44, height: 38, path: 'M19 2L23.6 11.6L34 13L26.4 20.3L28.3 30.7L19 25.6L9.7 30.7L11.6 20.3L4 13L14.4 11.6Z' },
+} as const;
+
+function Count({ scene, island }: { scene: Of<'count'> } & Look) {
+  const shape = SHAPES[scene.icon];
+  return (
+    <View style={styles.bars}>
+      {scene.items.map((item) => {
+        const full = Math.round(item.value / scene.unit);
+        const all = Math.max(full, Math.round((item.of ?? item.value) / scene.unit));
+        const height = Math.ceil(all / shape.across) * shape.height;
+        return (
+          <View key={item.label.en} style={styles.barRow} accessible>
+            <View style={styles.barHead}>
+              <Text style={[styles.barLabel, item.main && styles.barMain]}>{localize(item.label)}</Text>
+              <Display style={item.main ? styles.barValueMain : styles.barValue}>{localize(item.display)}</Display>
+            </View>
+            <View style={{ width: '100%', aspectRatio: (shape.across * shape.width) / height }}>
+              <Svg width="100%" height="100%" viewBox={`0 0 ${shape.across * shape.width} ${height}`}>
+                {Array.from({ length: all }, (_, at) => (
+                  <G key={at} x={(at % shape.across) * shape.width} y={Math.floor(at / shape.across) * shape.height}>
+                    <Path d={shape.path} fill={at >= full ? colors.stone : item.main ? colors.coral : islands[island].hill} />
+                  </G>
+                ))}
+              </Svg>
+            </View>
+          </View>
+        );
+      })}
+      <Text style={styles.small}>{localize(scene.note)}</Text>
     </View>
   );
 }

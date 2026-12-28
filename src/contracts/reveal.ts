@@ -66,10 +66,20 @@ const PeopleSceneSchema = z.object({
   branches: z.array(PersonSchema.extend({ child: PersonSchema.optional() })).min(1).max(3),
 });
 
+/** Amounts as rows of shapes, one shape per `unit`. With `of`, the rest of the row stays empty. */
+const CountSceneSchema = z.object({
+  type: z.literal('count'),
+  icon: z.enum(['triangle', 'star']),
+  unit: z.number().int().positive(),
+  /** What one shape stands for. */
+  note: LocalizedTextSchema,
+  items: z.array(z.object({ label: LocalizedTextSchema, value: z.number().positive(), of: z.number().positive().optional(), display: LocalizedTextSchema, main: z.boolean().optional() })).min(2).max(4),
+});
+
 /** Scenes made for a single question. */
 const SpecialSceneSchema = z.object({
   type: z.literal('special'),
-  name: z.enum(['venus', 'nepal', 'blood', 'jellyfish', 'prism', 'runes', 'choir', 'boiling', 'tablet', 'nose']),
+  name: z.enum(['venus', 'nepal', 'blood', 'jellyfish', 'prism', 'runes', 'choir', 'boiling', 'tablet', 'nose', 'pantry', 'route', 'sax', 'particles', 'tower', 'spectrum', 'qrcode', 'prints']),
 });
 
 export const SceneSchema = z.discriminatedUnion('type', [
@@ -82,6 +92,7 @@ export const SceneSchema = z.discriminatedUnion('type', [
   StringsSceneSchema,
   SilenceSceneSchema,
   PeopleSceneSchema,
+  CountSceneSchema,
   SpecialSceneSchema,
 ]);
 export type Scene = z.infer<typeof SceneSchema>;
