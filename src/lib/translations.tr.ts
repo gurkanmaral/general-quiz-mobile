@@ -1006,6 +1006,7 @@ export const TR: Readonly<Record<string, string>> = {
   "Fire the cannon": "Topu ateşle",
   "Shoot it again": "Baştan çek",
   "Six astronomers climbed into a capsule shaped like a shell. The Moon suspects nothing.": "Altı gökbilimci mermi biçimli bir kapsüle bindi. Ay hiçbir şeyden habersiz.",
+  'Fire! The capsule shoots up into the sky.': 'Ateş! Kapsül göğe fırladı.',
   "Bull’s-eye! That is how one of cinema’s most famous pictures was born.": "Tam isabet! Sinemanın en ünlü karelerinden biri böyle doğdu.",
   "Two Japanese words join and turn into a face, pixel by pixel": "Japonca iki sözcük birleşip piksel piksel bir yüze dönüşüyor",
   "Join them": "Birleştir",

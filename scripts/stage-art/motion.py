@@ -2,10 +2,15 @@
 import json,re
 from names import NAMES
 from build import frames
+import sys
 from gen_anim import ANI,ORIG
 from pathlib import Path
 M=str(Path(__file__).resolve().parents[2]/'src/components/reveal')+'/'
-d=json.load(open('stageArt.json'))
+HERE=Path(__file__).resolve().parent; D=HERE/'detailed'; sys.path.insert(0,str(D)); import anim
+ANI,ORIG=anim.ANI,anim.ORIG
+# starts from what the app has: each build replaces only its own scenes
+app=json.load(open(M+'stageArt.json')); rich=json.load(open(D/'detailed.json')) if (D/'detailed.json').exists() else {}
+d=json.load(open('stageArt.json')) if Path('stageArt.json').exists() else {}
 def clean(x):
     if isinstance(x,float): x=round(x,2); return int(x) if x==int(x) else x
     if isinstance(x,list): return [clean(i) for i in x]
@@ -18,9 +23,11 @@ def nogrin(n):
         for v in n.values(): nogrin(v)
     elif isinstance(n,list): [nogrin(v) for v in n]
 nogrin(d)
-json.dump({NAMES[k]:clean(v) for k,v in d.items()},open(M+'stageArt.json','w'),ensure_ascii=False,separators=(',',':'))
-kf=frames(); L=[]
-used=set(re.findall(r'"a":"(\w+)"',open(M+'stageArt.json').read()))|{'shake','bob','ouch','vib','beat','clapl','clapr','key'}
+DETAILED={'abba','didgeridoo','balloon','rain','memed','mercury','crusoe','violin','moonshot','carroll','trench','castle','troy'}
+app.update({NAMES[k]:clean(v) for k,v in d.items() if NAMES[k] not in DETAILED}); app.update({k:clean(v) for k,v in rich.items()})
+json.dump(app,open(M+'stageArt.json','w'),ensure_ascii=False,separators=(',',':'))
+kf=frames(anim.CSS); L=[]
+used=set(re.findall(r'"a":"(\w+)"',open(M+'stageArt.json').read()))|{'shake','bob','ouch','vib','beat','clapl','clapr','key','st1','st2','bow2','sway2'}
 for cls in sorted(used):
     p=ANI[cls]; f=dict(kf[p.split()[0]])
     if '0%' not in f: f={'0%':{'transform':'rotate(0deg)'},**f}

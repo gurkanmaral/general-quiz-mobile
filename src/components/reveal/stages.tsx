@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { haptics } from '@/lib/haptics';
 import { LOCALE, t } from '@/lib/translate';
@@ -16,7 +16,7 @@ type Scene = {
   /** Where it opens. */
   start: number;
   control:
-    | { kind: 'tap'; labels: readonly string[] }
+    | { kind: 'tap'; labels: readonly string[]; /** A step that moves on by itself. */ passing?: { at: number; ms: number } }
     | { kind: 'steps'; labels: readonly string[] }
     | { kind: 'slide'; label: string; min: number; max: number; step?: number; display: (at: number) => string };
   values: (at: number) => Values;
@@ -41,7 +41,7 @@ const SCENES: Record<StageName, () => Scene> = {
       flip: at === 4 ? 'scaleX(-1)' : 'scaleX(1)',
       ...each(4, 'l', (n) => on(at >= n)),
       ...each(4, 'd', (n) => on(at < n)),
-      ...each(4, 'c', (n) => (at >= n ? '#ffe07a' : '#54318a')),
+      cf: at === 4,
     }),
   }),
   didgeridoo: () => ({
@@ -49,8 +49,8 @@ const SCENES: Record<StageName, () => Scene> = {
     start: 46,
     control: { kind: 'slide', label: t('Let the termites work'), min: 0, max: 100, display: (at) => (at === 100 ? t('Ready') : t('{0}% hollow', at)) },
     values: (at) => ({
-      hw: Math.max(12, 2.6 * at),
-      tx: 36 + 2.32 * at,
+      hx: `translateX(${px(22 + 3.14 * at)})`,
+      tx: `translateX(${px(22 + 3.14 * at)})`,
       ta: on(at < 100),
       wa: on(at === 100),
       say: at < 5 ? t('A fresh eucalyptus branch. Solid inside, and silent.') : at < 60 ? t('The termites eat the dead wood in the middle and leave the living shell.') : at < 100 ? t('The tube is nearly empty. A maker knocks on the tree and can hear it.') : t('Vooooom! Ready to play.'),
@@ -63,11 +63,11 @@ const SCENES: Record<StageName, () => Scene> = {
     values: (at) => ({
       w0: t('POP!'),
       say: [t('In the film a dictator dances with a balloon of the world.'), t('The world is his toy, or so he thinks.'), t('Careful, it is only a balloon.'), t('It burst. Chaplin said it all without a word.')][at]!,
-      gy: ['translate(0px,8px)', 'translate(-52px,-34px)', 'translate(50px,-46px)', 'translate(0px,8px)'][at]!,
-      hop: ['translateY(0px)', 'translate(-14px,-8px)', 'translate(14px,-14px)', 'translateY(0px)'][at]!,
+      gy: ['translate(0px,0px)', 'translate(-54px,-34px)', 'translate(52px,-44px)', 'translate(0px,0px)'][at]!,
+      hop: ['translate(0px,0px)', 'translate(-26px,-4px)', 'translate(26px,-12px)', 'translate(0px,0px)'][at]!,
       ga: on(at < 3),
       pa: on(at === 3),
-      ps: at === 3 ? 'scale(1)' : 'scale(0.2)',
+      ps: at === 3 ? 'scale(1)' : 'scale(0.6)',
     }),
   }),
   rain: () => ({
@@ -76,14 +76,12 @@ const SCENES: Record<StageName, () => Scene> = {
     control: { kind: 'slide', label: t('Let the years pass'), min: 1, max: 50, display: (at) => (at === 1 ? t('1 year') : t('{0} years', at)) },
     values: (at) => {
       const rain = at * 0.76;
-      const height = Math.max(3, rain * 1.6);
       const angle = (Math.PI * ((at * 7) % 50)) / 50;
       return {
-        wh: height,
-        wy: 166 - height,
-        sx: 180 - 140 * Math.cos(angle),
-        sy: 110 - 66 * Math.sin(angle),
-        sky: at % 6 === 5 ? '#ffd29a' : at % 2 ? '#a9dcff' : '#8fd3ff',
+        wy: `translateY(${px(-Math.max(1.4, rain * 4.6))})`,
+        sun: `translate(${px(180 - 150 * Math.cos(angle))},${px(150 - 112 * Math.sin(angle))})`,
+        eve: on(at % 6 === 5),
+        heat: 1,
         say:
           at === 1
             ? t('All the rain that falls on Arica in a year: not even 1 millimetre.')
@@ -101,8 +99,9 @@ const SCENES: Record<StageName, () => Scene> = {
     control: { kind: 'tap', labels: [t('Second book'), t('Third book'), t('Fourth book'), t('Read it again')] },
     values: (at) => ({
       say: [t('1955: Memed runs from his village to the mountains.'), t('In the second book the villagers burn the thistles against the landlords.'), t('In the third his name travels ahead of him.'), t('1987: four books, done. It took 32 years.')][at]!,
-      m: ['translate(84px,254px)', 'translate(150px,224px)', 'translate(214px,190px)', 'translate(156px,82px) scale(.62)'][at]!,
-      ...each(4, 'r', (n) => (3 - n <= at ? 'translateY(0px)' : 'translateY(240px)')),
+      m: ['translate(86px,286px) scale(.95)', 'translate(150px,262px) scale(.86)', 'translate(206px,212px) scale(.72)', 'translate(148px,82px) scale(.5)'][at]!,
+      fi: on(at === 1),
+      ...each(4, 'r', (n) => (3 - n <= at ? 'translateY(0px)' : 'translateY(300px)')),
     }),
   }),
   wilhelm: () => ({
@@ -129,17 +128,15 @@ const SCENES: Record<StageName, () => Scene> = {
     start: 21,
     control: { kind: 'slide', label: t('Temperature'), min: -60, max: 30, display: (at) => `${number(at)} °C` },
     values: (at) => {
-      const y = (degrees: number) => 206 - (degrees + 60) * 1.8;
       const liquid = at >= -38;
       return {
-        ty: y(at),
-        th: 232 - y(at),
-        my: y(-39),
-        mt: y(-39) + 5,
+        ty: `translateY(${px(284 - ((at + 60) / 90) * 238)})`,
         li: on(liquid),
         so: on(!liquid),
         fr: on(at < 0),
-        bg: !liquid ? '#244f86' : at < 0 ? '#2f78b0' : '#e08a5a',
+        snow: on(at < 0),
+        cold: on(at < 0),
+        hot: on(at >= 18),
         say: !liquid ? t('Frozen. Now it is a solid metal you could hammer.') : at < 0 ? t('Water froze long ago, mercury still flows.') : at < 18 ? t('A cool day. Mercury doesn’t mind.') : t('Room temperature. A metal, yet it pours out of the glass.'),
       };
     },
@@ -155,17 +152,16 @@ const SCENES: Record<StageName, () => Scene> = {
       w2: t('Wed'),
       w3: t('Thu'),
       w4: t('Fri'),
-      dk: '#4a3218',
-      sky: ['#8fd8ff', '#a5e0ff', '#9ad4f5', '#ffcf9a', '#ffd76e'][at]!,
-      sun: `translate(${90 + at * 52}px,${[84, 58, 46, 58, 80][at]}px)`,
+      sun: `translate(${40 + at * 66}px,${[96, 56, 38, 58, 104][at]}px)`,
+      dusk: on(at >= 3),
       fa: on(at === 4),
-      fx: at === 4 ? 'translateX(0px)' : 'translateX(130px)',
+      fx: at === 4 ? 'translateX(0px)' : 'translateX(110px)',
       ...each(5, 'n', (n) => on(at >= n)),
     }),
   }),
   violin: () => ({
     label: t('A violin seen from the front, from the back, and played'),
-    start: 2,
+    start: 0,
     control: { kind: 'steps', labels: [t('Front'), t('Back side'), t('Play it')] },
     values: (at) => ({
       w0: t('Spruce'),
@@ -173,26 +169,44 @@ const SCENES: Record<StageName, () => Scene> = {
       say: [t('The front is spruce: light and springy, it makes the sound bigger. Most of it came from high mountain forests.'), t('The back is maple. The flames are not paint, they are the wood’s own pattern.'), t('About 500 of his violins survive. Some are still played in concerts.')][at]!,
       fo: on(at !== 1),
       bo: on(at === 1),
-      fo2: on(at === 0),
-      fs: at === 1 ? 'scaleX(0)' : 'scaleX(1)',
-      bs: at === 1 ? 'scaleX(1)' : 'scaleX(0)',
+      l0: on(at === 0),
+      l1: on(at === 1),
+      fs: at === 1 ? 'scaleX(0.02)' : 'scaleX(1)',
+      bs: at === 1 ? 'scaleX(1)' : 'scaleX(0.02)',
       pl: on(at === 2),
-      vib: at === 2 ? 'vib' : 'still',
+      sa: at === 2 ? 'st1' : 'still',
+      sb: at === 2 ? 'st2' : 'still',
+      bw: at === 2 ? 'bow2' : 'still',
+      sw: at === 2 ? 'sway2' : 'still',
     }),
   }),
   moonshot: () => ({
     label: t('A capsule fired from a cannon, and a Moon with a face'),
-    start: 1,
-    control: { kind: 'tap', labels: [t('Fire the cannon'), t('Shoot it again')] },
-    values: (at) => ({
-      say: [t('Six astronomers climbed into a capsule shaped like a shell. The Moon suspects nothing.'), t('Bull’s-eye! That is how one of cinema’s most famous pictures was born.')][at]!,
-      m0: on(at === 0),
-      m1: at,
-      co: 1,
-      shake: at ? 'ouch' : 'bob',
-      cap: at ? 'translate(196px,108px) rotate(16deg)' : 'translate(86px,210px) rotate(-38deg)',
-    }),
+    start: 0,
+    // The capsule flies for a moment, then the Moon is hit without another tap.
+    control: { kind: 'tap', labels: [t('Fire the cannon'), '…', t('Shoot it again')], passing: { at: 1, ms: 1050 } },
+    values: (at) => {
+      const hit = at === 2;
+      const flying = at === 1;
+      return {
+        say: [t('Six astronomers climbed into a capsule shaped like a shell. The Moon suspects nothing.'), t('Fire! The capsule shoots up into the sky.'), t('Bull’s-eye! That is how one of cinema’s most famous pictures was born.')][at]!,
+        calm: on(!hit),
+        ouch: on(hit),
+        mt: hit ? 'translate(182px,196px) scale(1.42)' : flying ? 'translate(212px,142px) scale(1.03)' : 'translate(214px,138px) scale(1)',
+        mcls: hit ? 'ouch' : 'bob',
+        cl: hit ? 'translate(-70px,60px)' : 'translate(0px,0px)',
+        cr: hit ? 'translate(80px,60px)' : 'translate(0px,0px)',
+        cap: at === 0 ? 'translate(120px,267px) rotate(-42deg) scale(.6)' : 'translate(170px,140px) rotate(-38deg) scale(.9)',
+        cd: at === 0 ? 0 : 0.95,
+        co: on(flying),
+        tr: on(flying),
+        boom: flying,
+        rec: flying ? 'translate(-9px,8px)' : 'translate(0px,0px)',
+        fg: hit ? 'translate(0px,175px)' : 'translate(0px,0px)',
+      };
+    },
   }),
+
   emoji: () => ({
     label: t('Two Japanese words join and turn into a face, pixel by pixel'),
     start: 2,
@@ -219,10 +233,9 @@ const SCENES: Record<StageName, () => Scene> = {
       return {
         eq: 1 - night,
         ali: night,
-        day: on(at < 18),
-        ngt: on(at >= 19),
-        wall: at < 16 ? '#f0c98a' : at < 19 ? '#d98a5c' : '#4a3a78',
-        sky: at < 16 ? '#8fd3ff' : at < 19 ? '#ff9a5c' : '#1b2350',
+        eve: on(at >= 16),
+        dim: at < 16 ? 0 : at < 19 ? 0.45 : 1,
+        rb: at >= 18 ? 'translate(312px,268px)' : 'translate(312px,390px)',
         say: at < 16 ? t('By day: Charles Dodgson, teacher of mathematics at Oxford.') : at < 19 ? t('Evening falls. Ears are growing out of the formulas.') : t('By night: Lewis Carroll. The same man under another name.'),
       };
     },
@@ -239,14 +252,17 @@ const SCENES: Record<StageName, () => Scene> = {
   }),
   trench: () => ({
     label: t('Mount Everest being lowered into the Mariana Trench'),
-    start: TRENCH,
+    start: 0,
     control: { kind: 'slide', label: t('Lower the mountain'), min: 0, max: TRENCH, step: 45, display: (at) => `${number(at)} m` },
     values: (at) => {
       const peak = EVEREST - at;
+      const down = at / TRENCH;
       const about = number(Math.round(Math.abs(peak) / 10) * 10);
       return {
-        m: `translate(180px,${px(132 + at * 0.0136)})`,
-        bu: on(at > 1500),
+        cam: `translate(0px,${px(262 - down * down * (3 - 2 * down) * 200)})`,
+        m: `translate(186px,${px(at * 0.026)})`,
+        ...each(6, 'd', (n) => number(n * 2000)),
+        bu: on(at > 700),
         la: on(at > 10700),
         say:
           at < 200
@@ -319,8 +335,7 @@ const SCENES: Record<StageName, () => Scene> = {
     control: { kind: 'steps', labels: [t('Cell'), t('Tunnel'), t('Sack'), t('Sea')] },
     values: (at) => ({
       say: [t('Edmond Dantès, innocent, in the Château d’If. 14 marks on the wall, 14 years.'), t('Abbé Faria, digging a tunnel from the next cell, comes up in his.'), t('When Faria dies, Dantès takes his place in the burial sack. The guards throw him into the sea.'), t('Free! Next come a treasure and a very patient revenge.')][at]!,
-      tu: at >= 1 ? '#1a1424' : '#8a7f94',
-      isl: at === 3 ? 1 : 0.25,
+      ce: on(at < 2),
       ...each(4, 's', (n) => on(at === n)),
     }),
   }),
@@ -331,8 +346,7 @@ const SCENES: Record<StageName, () => Scene> = {
       start: 8,
       control: { kind: 'slide', label: t('Start digging'), min: 1, max: 9, display: (at) => t('Troy {0}', layers[at - 1]!) },
       values: (at) => ({
-        ph: 0,
-        dg: `translate(222px,${px(104 + at * 20.6)}) scale(.62)`,
+        dg: `translate(196px,${px(77 + at * 29.6)})`,
         say: [
           t('Troy IX: Roman times. Even then, tourists came.'),
           t('Troy VIII: a Greek town. Alexander the Great visited it.'),
@@ -389,6 +403,12 @@ export function StageScene({ name }: { name: StageName }) {
   const [scene] = useState(SCENES[name]);
   const { control } = scene;
   const [at, setAt] = useState(scene.start);
+  const passing = control.kind === 'tap' ? control.passing : undefined;
+  useEffect(() => {
+    if (!passing || at !== passing.at) return;
+    const timer = setTimeout(() => setAt(at + 1), passing.ms);
+    return () => clearTimeout(timer);
+  }, [at, passing]);
   const { say, ...values } = scene.values(at);
   return (
     <View style={styles.root}>
@@ -402,6 +422,7 @@ export function StageScene({ name }: { name: StageName }) {
           tone="coral"
           label={control.labels[at]!}
           onPress={() => {
+            if (passing?.at === at) return;
             haptics.tap();
             setAt((at + 1) % control.labels.length);
           }}

@@ -15,10 +15,10 @@ for k,a in A.items():
         assert f'>{tr}</text>' in b,(k,tr); b=b.replace(f'>{tr}</text>','>{{ '+h+' }}</text>')
     c=a['ctl']; n=(0,len(c[1])-1) if c[0]!='slide' else (c[2],c[3])
     out[k]=dict(body=b,js=a['js'],lo=n[0],hi=n[1],v0=a['v0'],bg=a['bg'],words=list(TX.get(k,{}).values()))
-def frames():
+def frames(CSS=CSS):
     kf={}
-    for l in CSS.split('\n'):
-        m=re.match(r'@keyframes (\w+)\{(.*)\}$',l); f={}
+    for l in CSS.split('@keyframes ')[1:]:
+        m=re.match(r'(\w+)\{(.*)\}$',l.strip()); f={}
         for sel,body in re.findall(r'([\w%,]+)\{([^}]*)\}',m.group(2)):
             d=dict(x.split(':',1) for x in body.split(';') if x)
             for s in sel.split(','): f[{'from':'0%','to':'100%'}.get(s,s)]=d

@@ -42,4 +42,6 @@ yarn-error.*
 
 # Measured drawings, before motion.py writes them into the app
 scripts/stage-art/stageArt.json
+scripts/stage-art/detailed/detailed.json
+__pycache__/
 __pycache__/

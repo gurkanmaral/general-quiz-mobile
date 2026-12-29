@@ -1,13 +1,14 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type ImageStyle, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { fonts } from '@/ui/theme';
 import art from './stageArt.json';
+import { STAGE_IMAGES } from './stageImages';
 import { MOTIONS } from './stageMotion';
 
-// Plays the illustrated scenes in stageArt.json. Still shapes are drawn once into small SVG layers;
-// whatever moves is a view around its layers, so the phone moves pictures instead of redrawing them.
+// Plays the illustrated scenes in stageArt.json. Still shapes are pictures, or are drawn once into
+// small SVG layers; whatever moves is a view around its layers, so the phone moves pictures instead of redrawing them.
 // `{{name}}` in the art is a value the scene sets, e.g. a colour, a position or a word.
 
 export type StageValues = Readonly<Record<string, string | number | boolean>>;
@@ -17,6 +18,10 @@ export type StageName = keyof typeof art;
 type Box = readonly [number, number, number, number];
 type Shape = readonly [tag: string, attributes: Readonly<Record<string, string | number>>, inside?: string | readonly Shape[]];
 type Layer = { b: Box; s: readonly Shape[] };
+/** A painted layer, see stageImages.ts. */
+type Picture = { b: Box; img: string };
+/** Hides whatever leaves its box. */
+type Window = { b: Box; x: 1; c: readonly Node[] };
 type Marching = { b: Box; m: Shape };
 type Group = {
   b: Box;
@@ -34,9 +39,10 @@ type Group = {
   i?: string;
   c: readonly Node[];
 };
-type Node = Layer | Marching | Group;
+type Node = Layer | Picture | Window | Marching | Group;
 
 const WIDTH = 358;
+/** Unless the scene says otherwise. */
 const HEIGHT = 290;
 const HOLE = /\{\{(\w+)\}\}/g;
 
@@ -98,6 +104,10 @@ function hasHoles(node: object): boolean {
   holes.set(node, found);
   return found;
 }
+
+const Painted = memo(function Painted({ picture, x, y, zoom }: { picture: Picture; x: number; y: number; zoom: number }) {
+  return <Image source={STAGE_IMAGES[picture.img]} fadeDuration={0} style={placed(picture.b, x, y, zoom) as ImageStyle} />;
+});
 
 type Moves = { x: number; y: number; turn: number; scaleX: number; scaleY: number };
 
@@ -164,12 +174,25 @@ function transitionStyle(text: string): object {
 
 type Drawn = { values: StageValues; x: number; y: number; zoom: number; still: boolean };
 
-function Moving({ group, values, x, y, zoom, still }: Drawn & { group: Group }) {
+const NONE: StageValues = {};
+const answers = new WeakMap<Group, boolean>();
+/** Whether a group, or anything in it, depends on the scene's values. */
+function listens(group: Group): boolean {
+  let answer = answers.get(group);
+  if (answer === undefined) {
+    answer = /\{\{|"i":/.test(JSON.stringify(group));
+    answers.set(group, answer);
+  }
+  return answer;
+}
+
+/** Drawn again only when its own values can change: dragging a slider would otherwise redraw the whole scene. */
+const Moving = memo(function Moving({ group, values, x, y, zoom, still }: Drawn & { group: Group }) {
   const [bx, by] = group.b;
   const style: ViewStyle[] = [placed(group.b, x, y, zoom)];
   const moves = group.t ? readMoves(fill(group.t, values)) : null;
   // A fixed size goes into the measurements of everything inside: scaling a view up blurs it on iOS.
-  const size = moves && !group.t!.includes('{{') ? moves.scaleX : 1;
+  const size = moves && moves.scaleX > 0 && moves.scaleX === moves.scaleY && !group.t!.includes('{{') ? moves.scaleX : 1;
   if (moves) {
     const pivot = pivotOf(group.t!);
     const own = size === 1 ? moves : { ...moves, scaleX: 1, scaleY: 1 };
@@ -184,11 +207,11 @@ function Moving({ group, values, x, y, zoom, still }: Drawn & { group: Group }) 
     const [ax, ay] = MOTIONS[name as string]!.origin ?? [0.5, 0.5];
     style.push({ transformOrigin: group.to ? [(group.to[0]! - bx) * zoom, (group.to[1]! - by) * zoom, 0] : [(ox + ow * ax - bx) * zoom, (oy + oh * ay - by) * zoom, 0] }, motion);
   }
-  if (group.ms && !still) style.push(transitionStyle(group.ms));
+  if (group.ms && !still) style.push(transitionStyle(fill(group.ms, values)));
   const children = <Nodes nodes={group.c} values={values} x={bx} y={by} zoom={zoom * size} still={still} />;
   if (!motion && !group.ms && !group.a) return <View style={style}>{children}</View>;
   return <Animated.View style={style}>{children}</Animated.View>;
-}
+});
 
 /** Dots running along a line. */
 function March({ node, x, y, zoom, still }: { node: Marching; x: number; y: number; zoom: number; still: boolean }) {
@@ -206,9 +229,16 @@ function March({ node, x, y, zoom, still }: { node: Marching; x: number; y: numb
 function Nodes({ nodes, values, x, y, zoom, still }: Drawn & { nodes: readonly Node[] }) {
   return nodes.map((node, at) => {
     if ('s' in node) return <Still key={at} layer={node} x={x} y={y} zoom={zoom} values={hasHoles(node) ? values : null} />;
+    if ('img' in node) return <Painted key={at} picture={node} x={x} y={y} zoom={zoom} />;
+    if ('x' in node)
+      return (
+        <View key={at} style={[placed(node.b, x, y, zoom), styles.window]}>
+          <Nodes nodes={node.c} values={values} x={node.b[0]} y={node.b[1]} zoom={zoom} still={still} />
+        </View>
+      );
     if ('m' in node) return <March key={at} node={node} x={x} y={y} zoom={zoom} still={still} />;
     if (node.i && !values[node.i]) return null;
-    return <Moving key={at} group={node} values={values} x={x} y={y} zoom={zoom} still={still} />;
+    return <Moving key={at} group={node} values={listens(node) ? values : NONE} x={x} y={y} zoom={zoom} still={still} />;
   });
 }
 
@@ -216,9 +246,9 @@ function Nodes({ nodes, values, x, y, zoom, still }: Drawn & { nodes: readonly N
 export function Stage({ name, label, values }: { name: StageName; label: string; values: StageValues }) {
   const still = useReducedMotion();
   const [width, setWidth] = useState(0);
-  const { bg, c } = art[name] as unknown as { bg: string; c: readonly Node[] };
+  const { bg, h = HEIGHT, c } = art[name] as unknown as { bg: string; h?: number; c: readonly Node[] };
   return (
-    <View style={[styles.stage, { backgroundColor: fill(bg, values) }]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={label} testID={`stage-${name}`}>
+    <View style={[styles.stage, { aspectRatio: WIDTH / h, backgroundColor: fill(bg, values) }]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={label} testID={`stage-${name}`}>
       {width > 0 && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Nodes nodes={c} values={values} x={0} y={0} zoom={width / WIDTH} still={still} />
@@ -229,5 +259,6 @@ export function Stage({ name, label, values }: { name: StageName; label: string;
 }
 
 const styles = StyleSheet.create({
-  stage: { aspectRatio: WIDTH / HEIGHT, overflow: 'hidden' },
+  stage: { overflow: 'hidden' },
+  window: { overflow: 'hidden' },
 });
