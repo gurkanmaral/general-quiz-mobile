@@ -7,9 +7,13 @@ name each question's scene has in the app. To change a drawing:
    drawing into layers and writes `stageArt.json` here (the page then lists the layers; stop the script).
 2. `python3 -B motion.py` writes `src/components/reveal/stageArt.json` and `stageMotion.ts`.
 
-All twenty scenes in `detailed/` are painted: `lib.py` has the brushes, `anim.py` the motions and each other file
-one scene. `python3 -B detailed/paint.py` cuts them where something moves, writes the still parts to `assets/stage`
-and `stageImages.ts`; then run `motion.py` as above. Their older versions in `art.py` are no longer used.
+The twenty scenes in `detailed/` use pictures made by Codex; motion, labels, maps, flags and scales are ours:
+
+- `orders.py` says what each picture shows, `codex.py` has the Codex app draw them into `originals/` (not in git),
+  `cut.py` trims them into `img/` and writes `sizes.json`.
+- `scenes.py` puts the pictures together with everything that moves, `lib.py` has the brushes, `anim.py` the motions.
+- `python3 -B detailed/paint.py` cuts the scenes where something moves, writes the still parts to `assets/stage`
+  and `stageImages.ts`; then run `motion.py` as above. The older versions in `art.py` are no longer used.
 
 What a scene does when touched, and its words, are in `src/components/reveal/stages.tsx`. A new scene
 also needs its name in the backend's `src/contracts/reveal.ts`.

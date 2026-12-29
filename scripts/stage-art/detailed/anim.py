@@ -83,6 +83,11 @@ V={'popin':('from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}'
 'whale':('0%,30%{transform:translateY(16px) rotate(8deg);opacity:0}45%{opacity:1}60%{transform:translateY(-3px) rotate(-6deg);opacity:1}85%,100%{transform:translateY(18px) rotate(10deg);opacity:0}','6s ease-in-out infinite','50% 100%'),
 'scan':('0%{transform:translateY(-10px);opacity:0}15%{opacity:.8}85%{opacity:.8}100%{transform:translateY(230px);opacity:0}','4.5s linear infinite','50% 50%')}
 X.update(V)
+N={'kb':('from{transform:scale(1.004)}to{transform:scale(1.05)}','9s ease-in-out infinite alternate','50% 50%'),
+'rain2':('0%{transform:translate(20px,-120px)}100%{transform:translate(-50px,300px)}','.9s linear infinite',''),
+'crawl':('0%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(4px,-1px) rotate(3deg)}100%{transform:translate(0,0) rotate(-3deg)}','.45s linear infinite','50% 100%'),
+'swing3':('from{transform:rotate(-7deg)}to{transform:rotate(7deg)}','1.6s ease-in-out infinite alternate','50% 0%')}
+X.update(N)
 for n,(k,a,o) in X.items():
     CSS+=('' if CSS.endswith('\n') else '\n')+'@keyframes %s{%s}'%(n,k); ANI[n]=n+' '+a
     if o: ORIG[n]=o

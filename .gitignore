@@ -45,3 +45,4 @@ scripts/stage-art/stageArt.json
 scripts/stage-art/detailed/detailed.json
 __pycache__/
 __pycache__/
+scripts/stage-art/detailed/originals/

@@ -3,17 +3,16 @@
 python3 -B paint.py   opens a hidden Chrome, writes assets/stage/*.webp, stageImages.ts and detailed.json here.
 Then run ../motion.py, which puts everything into the app.
 """
-import base64,http.server,importlib,json,re,shutil,subprocess,sys,tempfile
+import base64,http.server,json,time,re,shutil,subprocess,sys,tempfile
 from pathlib import Path
 import anim
 HERE=Path(__file__).resolve().parent; APP=HERE.parents[2]; OUT=APP/'assets/stage'
-MODULES={'abba':'abba','didgeridoo':'didge','balloon':'dictator','rain':'rain','memed':'memed','mercury':'mercury','crusoe':'crusoe','violin':'violin','moonshot':'moon','carroll':'carroll','trench':'trench','castle':'castle','troy':'troy','wilhelm':'wilhelm','capitals':'capitals','emoji':'emoji','anthem':'anthem','leave':'leave','mehter':'mehter','bones':'bones'}
+BG={'abba': '#260b56', 'didgeridoo': '#c04c26', 'balloon': '#3a3d42', 'rain': '#6fb8ec', 'memed': '#f2744a', 'mercury': '#5a3622', 'crusoe': '#8fd8f4', 'violin': '#3a2016', 'moonshot': '#0b1236', 'carroll': '#c98a4a', 'trench': '#0b2f66', 'castle': '#1d2a55', 'troy': '#7a5434', 'wilhelm': '#24120a', 'capitals': '#1f8cc4', 'emoji': '#5a2f8a', 'anthem': '#1f4a94', 'leave': '#a88aa8', 'mehter': '#5e0a1c', 'bones': '#0f3444'}
 def data():
-    art={}
-    for name,mod in MODULES.items():
-        m=importlib.import_module(mod).META; c=m.get('ctl'); lo,hi=(m['lo'],m['hi']) if 'lo' in m else (c[2],c[3]) if c[0]=='slide' else (0,len(c[1])-1)
-        art[name]=dict(body=m['body'],js=m['js'],lo=lo,hi=hi,bg=m['bg'])
-    return dict(art=art,nobox=sorted(anim.NOBOX))
+    import scenes
+    states=json.loads(subprocess.run(['node','--no-warnings',str(HERE/'states.mjs')],capture_output=True,text=True,check=True).stdout)
+    pics={f.stem:base64.b64encode(f.read_bytes()).decode() for f in (HERE/'img').glob('*.webp')}
+    return dict(art={n:dict(body=b,states=states[n],bg=BG[n]) for n,b in scenes.A.items()},nobox=sorted(anim.NOBOX),pics=pics)
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def say(self,b,t='text/plain'): self.send_response(200); self.send_header('Content-Type',t); self.end_headers(); self.wfile.write(b)
@@ -26,14 +25,12 @@ class H(http.server.BaseHTTPRequestHandler):
 def main():
     srv=http.server.HTTPServer(('127.0.0.1',0),H); srv.result=None; prof=tempfile.mkdtemp()
     p=subprocess.Popen(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','--headless=new','--no-first-run',f'--user-data-dir={prof}','--remote-debugging-port=0',f'http://127.0.0.1:{srv.server_port}/'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    srv.timeout=100
+    srv.timeout=5; end=time.time()+240
     try:
-        for _ in range(5):
-            srv.handle_request()
-            if srv.result: break
+        while not srv.result and time.time()<end and p.poll() is None: srv.handle_request()
     finally: p.terminate(); p.wait(); shutil.rmtree(prof,ignore_errors=True)
     r=srv.result
-    if not r or 'error' in r: sys.exit(str(r and r['error']))
+    if not r or 'error' in r: sys.exit(r['error'] if r else f'no answer from Chrome (exit {p.returncode})')
     for f in OUT.glob('*.webp'): f.unlink()
     size={}
     for n,b in r['images'].items(): raw=base64.b64decode(b); (OUT/f'{n}.webp').write_bytes(raw); k=n.rsplit('-',1)[0]; size[k]=size.get(k,0)+len(raw)

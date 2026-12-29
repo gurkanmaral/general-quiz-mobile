@@ -51,3 +51,21 @@ def box(x,y,w,h,inner): return f'<g data-box="{x} {y} {w} {h}">{inner}</g>'
 def vig(s,c,o=.5,a=.62): return R(0,0,W,H,s.rad([(0,c,0),(a,c,0),(1,c,o)],.5,.48,.74))
 def iff(c,x): return f'<sc-if value="{{{{ {c} }}}}" hint-placeholder-val="{{{{ false }}}}">{x}</sc-if>'
 def still(x): return x
+
+# ---- Codex pictures
+import json as _j; from pathlib import Path as _P
+SZ=_j.loads((_P(__file__).parent/'sizes.json').read_text())
+def IM(n,x,y,w,h=None,**k): W0,H0=SZ[n]; h=h or w*H0/W0; return f'<image href="img/{n}.webp" x="{f1(x)}" y="{f1(y)}" width="{f1(w)}" height="{f1(h)}" preserveAspectRatio="none"'+at(k)+'/>'
+def CI(n,w,flip=False): # centred on 0,0
+    h=w*SZ[n][1]/SZ[n][0]; i=IM(n,-w/2,-h/2,w); return g(i,'scale(-1 1)') if flip else i
+def BI(n,w,flip=False): # standing on 0,0
+    h=w*SZ[n][1]/SZ[n][0]; i=IM(n,-w/2,-h,w); return g(i,'scale(-1 1)') if flip else i
+def hh(n,w): return w*SZ[n][1]/SZ[n][0]
+def BG(n): return IM(n,0,0,W,H)
+def pill(x,y,s,w=None,fs=13,fill='#fffaf0',ink='#2a1a10',**k): w=w or 18+len(s)*7.4; return R(x-w/2,y-13,w,26,fill,13,**k)+txt(x,y+4.6,s,fs,ink)
+def glow(s,x,y,r,c,o=.7,cls='glow2',d=0): return an(cls,C(x,y,r,s.rad([(0,c,o),(.4,c,o*.4),(1,c,0)])),d)
+def motes(r,n,x0,y0,x1,y1,c='#ffe9b0',a=.8,cls='mote',z=(.6,1.5),per=7): return ''.join(an(cls,C(r.uniform(x0,x1),r.uniform(y0,y1),r.uniform(*z),c,opacity=a),-r.uniform(0,per)) for _ in range(n))
+def note(s,c,z,col): # a single note, or two joined by a beam
+    k=z/26; one=E(0,0,4.6,3.4,col,transform='rotate(-20)')+S('M4 -1.4V-19',col,2)
+    d=one+S('M4 -19C5 -13 11 -13 10 -6',col,2.2) if c=='\u266a' else one+E(12,-3,4.6,3.4,col,transform='rotate(-20 12 -3)')+S('M16 -4.4V-22',col,2)+S('M4 -18L16 -21',col,4)
+    return g(g(d,f'scale({k:.2f})'),filter=s.shadow(0,1,1.5))

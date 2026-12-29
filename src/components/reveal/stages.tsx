@@ -50,6 +50,7 @@ const SCENES: Record<StageName, () => Scene> = {
     control: { kind: 'slide', label: t('Let the termites work'), min: 0, max: 100, display: (at) => (at === 100 ? t('Ready') : t('{0}% hollow', at)) },
     values: (at) => ({
       hx: `translateX(${px(22 + 3.14 * at)})`,
+      hy: `translateX(${px(-22 - 3.14 * at)})`,
       tx: `translateX(${px(22 + 3.14 * at)})`,
       ta: on(at < 100),
       wa: on(at === 100),
@@ -79,7 +80,7 @@ const SCENES: Record<StageName, () => Scene> = {
       const angle = (Math.PI * ((at * 7) % 50)) / 50;
       return {
         wy: `translateY(${px(-Math.max(1.4, rain * 4.6))})`,
-        sun: `translate(${px(180 - 150 * Math.cos(angle))},${px(150 - 112 * Math.sin(angle))})`,
+        sun: `translate(${px(180 - 150 * Math.cos(angle))},${px(104 - 70 * Math.sin(angle))})`,
         eve: on(at % 6 === 5),
         heat: 1,
         say:
@@ -99,7 +100,7 @@ const SCENES: Record<StageName, () => Scene> = {
     control: { kind: 'tap', labels: [t('Second book'), t('Third book'), t('Fourth book'), t('Read it again')] },
     values: (at) => ({
       say: [t('1955: Memed runs from his village to the mountains.'), t('In the second book the villagers burn the thistles against the landlords.'), t('In the third his name travels ahead of him.'), t('1987: four books, done. It took 32 years.')][at]!,
-      m: ['translate(86px,286px) scale(.95)', 'translate(150px,262px) scale(.86)', 'translate(206px,212px) scale(.72)', 'translate(148px,82px) scale(.5)'][at]!,
+      m: ['translate(104px,346px) scale(.95)', 'translate(226px,268px) scale(.7)', 'translate(286px,196px) scale(.5)', 'translate(214px,122px) scale(.36)'][at]!,
       fi: on(at === 1),
       ...each(4, 'r', (n) => (3 - n <= at ? 'translateY(0px)' : 'translateY(300px)')),
     }),
@@ -194,10 +195,7 @@ const SCENES: Record<StageName, () => Scene> = {
         ouch: on(hit),
         mt: hit ? 'translate(182px,196px) scale(1.42)' : flying ? 'translate(212px,142px) scale(1.03)' : 'translate(214px,138px) scale(1)',
         mcls: hit ? 'ouch' : 'bob',
-        cl: hit ? 'translate(-70px,60px)' : 'translate(0px,0px)',
-        cr: hit ? 'translate(80px,60px)' : 'translate(0px,0px)',
-        cap: at === 0 ? 'translate(120px,267px) rotate(-42deg) scale(.6)' : 'translate(170px,140px) rotate(-38deg) scale(.9)',
-        cd: at === 0 ? 0 : 0.95,
+        cap: at === 0 ? 'translate(128px,272px) rotate(-32deg) scale(.45)' : 'translate(150px,130px) rotate(-6deg) scale(.95)',
         co: on(flying),
         tr: on(flying),
         boom: flying,
@@ -235,7 +233,7 @@ const SCENES: Record<StageName, () => Scene> = {
         ali: night,
         eve: on(at >= 16),
         dim: at < 16 ? 0 : at < 19 ? 0.45 : 1,
-        rb: at >= 18 ? 'translate(312px,268px)' : 'translate(312px,390px)',
+        rb: at >= 18 ? 'translate(306px,322px)' : 'translate(306px,520px)',
         say: at < 16 ? t('By day: Charles Dodgson, teacher of mathematics at Oxford.') : at < 19 ? t('Evening falls. Ears are growing out of the formulas.') : t('By night: Lewis Carroll. The same man under another name.'),
       };
     },
@@ -259,8 +257,8 @@ const SCENES: Record<StageName, () => Scene> = {
       const down = at / TRENCH;
       const about = number(Math.round(Math.abs(peak) / 10) * 10);
       return {
-        cam: `translate(0px,${px(262 - down * down * (3 - 2 * down) * 200)})`,
-        m: `translate(186px,${px(at * 0.026)})`,
+        cam: `translate(0px,${px(300 - down * down * (3 - 2 * down) * 282)})`,
+        m: `translate(179px,${px(at * 0.031)})`,
         ...each(6, 'd', (n) => number(n * 2000)),
         bu: on(at > 700),
         la: on(at > 10700),
@@ -287,14 +285,17 @@ const SCENES: Record<StageName, () => Scene> = {
       // How far along the road each one is, 0 at the gate and 1 at the village.
       const place = (n: number) => {
         const along = inside ? 0 : 0.1 + n * 0.12 + far * 0.34;
-        const x = along < 0.5 ? 70 + along * 220 : 180 + (along - 0.5) * 176 + Math.sin((along - 0.5) * 2 * Math.PI) * 10;
-        const y = along < 0.5 ? 322 - along * 76 : 284 - (along - 0.5) * 124;
+        const road = [[64, 306], [110, 324], [182, 296], [246, 272], [284, 238], [302, 211], [326, 180]] as const;
+        const part = along * (road.length - 1);
+        const from = Math.min(road.length - 2, Math.floor(part));
+        const x = road[from]![0] + (road[from + 1]![0] - road[from]![0]) * (part - from);
+        const y = road[from]![1] + (road[from + 1]![1] - road[from]![1]) * (part - from);
         return `translate(${px(x)},${px(y)}) scale(${(1.12 - along * 0.82).toFixed(2)})`;
       };
       return {
         day: at === 0 ? '–' : `${at}/7`,
         lit: on(!inside),
-        gate: inside ? 'translateX(0px)' : 'translateX(-62px)',
+        gate: on(inside),
         say:
           at === 0
             ? t('Five prisoners are waiting for a week of leave.')
@@ -352,7 +353,7 @@ const SCENES: Record<StageName, () => Scene> = {
       start: 8,
       control: { kind: 'slide', label: t('Start digging'), min: 1, max: 9, display: (at) => t('Troy {0}', layers[at - 1]!) },
       values: (at) => ({
-        dg: `translate(196px,${px(77 + at * 29.6)})`,
+        dg: `translate(214px,${px(73.4 + at * 31.9)})`,
         say: [
           t('Troy IX: Roman times. Even then, tourists came.'),
           t('Troy VIII: a Greek town. Alexander the Great visited it.'),
@@ -401,7 +402,7 @@ const SCENES: Record<StageName, () => Scene> = {
                   : at < 25
                     ? t('Now it is the sacrum’s turn: five bones become one.')
                     : t('All joined: 206 bones.'),
-        ...each(5, 'v', (n) => `translate(0px,${px(n * (19 + spine))})`),
+        ...each(5, 'v', (n) => `translate(0px,${px(n * (26 + spine * 1.2))})`),
       };
     },
   }),

@@ -7,10 +7,10 @@ const SHAPES=['path','rect','circle','ellipse','text'];
 const styleOf=e=>Object.fromEntries((e.getAttribute('style')||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(':');return [x.slice(0,i).trim(),x.slice(i+1).trim()]}));
 const short=s=>s.replace(HOLE,'{{$1}}'),camel=s=>s.replace(/-(\w)/g,(_,c)=>c.toUpperCase());
 const images={},log=[],out={},ser=new XMLSerializer();
-const seen=new Map();
+const seen=new Map(); let PICS={};
 async function paint(name,defs,xml,box,scale){
   const [x,y,w,h]=box; const k=Math.min(scale,Math.sqrt(9e6/(w*h)));
-  const svg=`<svg xmlns="${NS}" width="${Math.ceil(w*k)}" height="${Math.ceil(h*k)}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none">${defs}${xml}</svg>`;
+  const svg=`<svg xmlns="${NS}" width="${Math.ceil(w*k)}" height="${Math.ceil(h*k)}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none">${defs}${xml}</svg>`.replace(/href="img\/([\w-]+)\.webp"/g,(_,n)=>`href="data:image/webp;base64,${PICS[n]}"`);
   const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),im=new Image(); im.src=url; await im.decode(); URL.revokeObjectURL(url);
   const c=document.createElement('canvas'); c.width=Math.ceil(w*k); c.height=Math.ceil(h*k); const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0);
   const d=g.getImageData(0,0,c.width,c.height).data; let x0=c.width,y0=c.height,x1=-1,y1=-1;
@@ -21,9 +21,9 @@ async function paint(name,defs,xml,box,scale){
   return {b,img:id};
 }
 (async()=>{
- const {art,nobox}=await (await fetch('/data')).json();
- for(const [name,a] of Object.entries(art)){
-  const f=new Function('v',a.js),states=[]; const step=a.hi-a.lo>500?300:1; for(let v=a.lo;v<a.hi;v+=step) states.push(f(v)); states.push(f(a.hi));
+ const {art,nobox,pics}=await (await fetch('/data')).json();
+ PICS=pics; for(const [name,a] of Object.entries(art)){
+  const states=a.states;
   const body=a.body.replace(/<sc-if value="\{\{ (\w+) \}\}"[^>]*>/g,'<g data-if="$1">').replace(/<\/sc-if>/g,'</g>');
   const doc=new DOMParser().parseFromString(`<svg xmlns="${NS}">${body}</svg>`,'image/svg+xml'); if(doc.querySelector('parsererror')) throw Error(name+doc.querySelector('parsererror').textContent);
   const tpl=doc.documentElement,all=[...tpl.querySelectorAll('*')];
@@ -41,22 +41,22 @@ async function paint(name,defs,xml,box,scale){
   const join=bs=>bs.reduce((o,q)=>o?[Math.min(o[0],q[0]),Math.min(o[1],q[1]),Math.max(o[2],q[2]),Math.max(o[3],q[3])]:q,null);
   const attrs=e=>{const o={}; for(const x of e.attributes){if(['class','style','font-family','xmlns'].includes(x.name)) continue; const v=short(x.value); o[camel(x.name)]=v!==''&&!isNaN(v)?+v:v} return o};
   const small=run=>run.length<=3&&run.every(e=>SHAPES.includes(e.tagName)&&!/url\(|filter/.test(ser.serializeToString(e))&&!e.hasAttribute('clip-path'));
-  const still=async(run,wrap,scale,top)=>{
+  const still=async(run,wrap,scale,top,within)=>{
     const strokes=Math.max(0,...run.flatMap(e=>[e,...e.querySelectorAll('*')]).map(e=>+(e.getAttribute('stroke-width')||0))); const xml0=run.map(e=>ser.serializeToString(e)).join(''); const pad=strokes+2+(/filter=/.test(xml0)?44:0);
     const b=join(run.map(inParent)); let q=[Math.floor(b[0]-pad),Math.floor(b[1]-pad),Math.ceil(b[2]+pad),Math.ceil(b[3]+pad)];
     if(small(run)&&!wrap) {return {b:[q[0],q[1],q[2]-q[0],q[3]-q[1]],s:run.map(e=>[e.tagName,attrs(e)])}}
-    if(top) q=[Math.max(0,q[0]),Math.max(0,q[1]),Math.min(W,q[2]),Math.min(H,q[3])]; if(q[2]<=q[0]||q[3]<=q[1]) return null;
+    if(top) q=[Math.max(0,q[0]),Math.max(0,q[1]),Math.min(W,q[2]),Math.min(H,q[3])]; if(within) q=[Math.max(within[0],q[0]),Math.max(within[1],q[1]),Math.min(within[0]+within[2],q[2]),Math.min(within[1]+within[3],q[3])]; if(q[2]<=q[0]||q[3]<=q[1]) return null;
     return paint(name,defs,wrap?wrap.replace('@',xml0):xml0,[q[0],q[1],q[2]-q[0],q[3]-q[1]],SCALE*scale);
   }
-  const kids=async(e,wrap,scale,top)=>{const r=[];let run=[]; const flush=async()=>{if(run.length){const n=await still(run,wrap,scale,top); if(n) r.push(n)} run=[]};
+  const kids=async(e,wrap,scale,top,within)=>{const r=[];let run=[]; const flush=async()=>{if(run.length){const n=await still(run,wrap,scale,top,within); if(n) r.push(n)} run=[]};
     for(const c of e.children){ if(!isDyn(c)){run.push(c);continue} await flush();
-      if(!moves(c)&&!c.hasAttribute('transform')&&(c.hasAttribute('clip-path')||!c.attributes.length)){const cp=c.getAttribute('clip-path'); r.push(...await kids(c,cp?(wrap||'@').replace('@',`<g clip-path="${cp}">@</g>`):wrap,scale,top)); continue}
+      if(!moves(c)&&!c.hasAttribute('transform')&&(c.hasAttribute('clip-path')||!c.attributes.length)){const cp=c.getAttribute('clip-path'); r.push(...await kids(c,cp?(wrap||'@').replace('@',`<g clip-path="${cp}">@</g>`):wrap,scale,top,within)); continue}
       if(c.hasAttribute('filter')||c.hasAttribute('clip-path')) log.push(`${name}: lost ${c.getAttribute('filter')?'filter':'clip'} around something that moves`);
       const n=await group(c,wrap,scale,top); if(n) r.push(n)} await flush(); return r}
   const group=async(e,wrap,scale,top)=>{
     if(e.tagName==='text'){const b=inParent(e); if(/\{\{/.test(e.textContent)){b[0]-=60;b[2]+=60} /* the word is not known yet */ return {b:[Math.floor(b[0]-10),Math.floor(b[1]-3),Math.ceil(b[2]-b[0]+20),Math.ceil(b[3]-b[1]+6)],s:[['text',attrs(e),short(e.textContent)]]}}
     if(e.tagName!=='g') throw Error(name+' moving '+e.tagName);
-    if(e.hasAttribute('data-box')){const b=e.getAttribute('data-box').split(' ').map(Number); return {b,x:1,c:await kids(e,wrap,scale,false)}}
+    if(e.hasAttribute('data-box')){const b=e.getAttribute('data-box').split(' ').map(Number); return {b,x:1,c:await kids(e,wrap,scale,false,b)}}
     const st=styleOf(e),o=bbox(e),r={b:[Math.floor(o[0]),Math.floor(o[1]),Math.ceil(o[2])+1,Math.ceil(o[3])+1]},cls=e.getAttribute('class');
     if(cls){r.a=short(cls); r.o=o.map(R); const names=[...cls.matchAll(HOLE)].length?states.map(s=>s[cls.match(/\w+/)[0]]):[cls]; for(const n of names) hasClass.add(n); if(names.some(n=>nobox.includes(n))) r.to=[0,0]}
     if(st['animation-delay']&&parseFloat(st['animation-delay'])) r.d=parseFloat(st['animation-delay']); if(st['transform-origin']) r.to=st['transform-origin'].split(' ').map(parseFloat);
