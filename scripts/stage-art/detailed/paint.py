@@ -7,7 +7,7 @@ import base64,http.server,importlib,json,re,shutil,subprocess,sys,tempfile
 from pathlib import Path
 import anim
 HERE=Path(__file__).resolve().parent; APP=HERE.parents[2]; OUT=APP/'assets/stage'
-MODULES={'abba':'abba','didgeridoo':'didge','balloon':'dictator','rain':'rain','memed':'memed','mercury':'mercury','crusoe':'crusoe','violin':'violin','moonshot':'moon','carroll':'carroll','trench':'trench','castle':'castle','troy':'troy'}
+MODULES={'abba':'abba','didgeridoo':'didge','balloon':'dictator','rain':'rain','memed':'memed','mercury':'mercury','crusoe':'crusoe','violin':'violin','moonshot':'moon','carroll':'carroll','trench':'trench','castle':'castle','troy':'troy','wilhelm':'wilhelm','capitals':'capitals','emoji':'emoji','anthem':'anthem','leave':'leave','mehter':'mehter','bones':'bones'}
 def data():
     art={}
     for name,mod in MODULES.items():

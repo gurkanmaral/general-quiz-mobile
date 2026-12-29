@@ -7,7 +7,7 @@ name each question's scene has in the app. To change a drawing:
    drawing into layers and writes `stageArt.json` here (the page then lists the layers; stop the script).
 2. `python3 -B motion.py` writes `src/components/reveal/stageArt.json` and `stageMotion.ts`.
 
-The thirteen scenes in `detailed/` are painted: `lib.py` has the brushes, `anim.py` the motions and each other file
+All twenty scenes in `detailed/` are painted: `lib.py` has the brushes, `anim.py` the motions and each other file
 one scene. `python3 -B detailed/paint.py` cuts them where something moves, writes the still parts to `assets/stage`
 and `stageImages.ts`; then run `motion.py` as above. Their older versions in `art.py` are no longer used.
 

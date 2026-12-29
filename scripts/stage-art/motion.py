@@ -23,7 +23,7 @@ def nogrin(n):
         for v in n.values(): nogrin(v)
     elif isinstance(n,list): [nogrin(v) for v in n]
 nogrin(d)
-DETAILED={'abba','didgeridoo','balloon','rain','memed','mercury','crusoe','violin','moonshot','carroll','trench','castle','troy'}
+DETAILED={'abba','didgeridoo','balloon','rain','memed','mercury','crusoe','violin','moonshot','carroll','trench','castle','troy','wilhelm','capitals','emoji','anthem','leave','mehter','bones'}
 app.update({NAMES[k]:clean(v) for k,v in d.items() if NAMES[k] not in DETAILED}); app.update({k:clean(v) for k,v in rich.items()})
 json.dump(app,open(M+'stageArt.json','w'),ensure_ascii=False,separators=(',',':'))
 kf=frames(anim.CSS); L=[]

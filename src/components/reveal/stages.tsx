@@ -216,8 +216,8 @@ const SCENES: Record<StageName, () => Scene> = {
       t1: t('character'),
       t2: t('12 × 12 pixels'),
       say: [t('絵 means “picture” and 文字 means “character”.'), t('Side by side: e + moji = emoji.'), t('The first emoji fitted into 12 by 12 squares.'), t('The weather was an emoji too. This umbrella is our own drawing.')][at]!,
-      ta: at ? 'translateX(-79px)' : 'translateX(-104px)',
-      tb: at ? 'translateX(47px)' : 'translateX(76px)',
+      ta: at ? 'translateX(-56px)' : 'translateX(-98px)',
+      tb: at ? 'translateX(40px)' : 'translateX(82px)',
       p1: at === 2,
       p2: at === 3,
       w0: on(at < 2),
@@ -284,11 +284,17 @@ const SCENES: Record<StageName, () => Scene> = {
     values: (at) => {
       const inside = at === 0 || at === 7;
       const far = Math.sin((Math.PI * at) / 7);
-      const reach = (n: number) => (inside ? 0 : 0.12 + n * 0.13 + far * 0.3);
+      // How far along the road each one is, 0 at the gate and 1 at the village.
+      const place = (n: number) => {
+        const along = inside ? 0 : 0.1 + n * 0.12 + far * 0.34;
+        const x = along < 0.5 ? 70 + along * 220 : 180 + (along - 0.5) * 176 + Math.sin((along - 0.5) * 2 * Math.PI) * 10;
+        const y = along < 0.5 ? 322 - along * 76 : 284 - (along - 0.5) * 124;
+        return `translate(${px(x)},${px(y)}) scale(${(1.12 - along * 0.82).toFixed(2)})`;
+      };
       return {
         day: at === 0 ? '–' : `${at}/7`,
-        dr: inside ? '#3a3f4a' : '#ffd98a',
-        gate: inside ? 'translateX(0px)' : 'translateX(-58px)',
+        lit: on(!inside),
+        gate: inside ? 'translateX(0px)' : 'translateX(-62px)',
         say:
           at === 0
             ? t('Five prisoners are waiting for a week of leave.')
@@ -299,7 +305,7 @@ const SCENES: Record<StageName, () => Scene> = {
                 : at < 7
                   ? t('The day to go back is coming closer.')
                   : t('The leave is over. Yılmaz Güney wrote this story in a cell.'),
-        ...each(5, 'p', (n) => `translate(${px(70 + reach(n) * 250)},${px(258 - reach(n) * 62)}) scale(${(1.12 - reach(n) * 0.55).toFixed(2)})`),
+        ...each(5, 'p', place),
         ...each(5, 'po', () => on(!inside)),
       };
     },
@@ -374,13 +380,15 @@ const SCENES: Record<StageName, () => Scene> = {
         w0: t('Skull, from above'),
         w1: t('Sacrum'),
         cnt: at === 0 ? '≈ 300' : at === 25 ? '206' : t('fewer'),
-        sk: `scale(${(0.78 + 0.22 * Math.min(1, at / 12)).toFixed(3)})`,
+        sk: `scale(${(0.72 + 0.24 * Math.min(1, at / 12)).toFixed(3)})`,
         fl: `translate(${px(-gap)},${px(-gap * 1.2)})`,
         fr2: `translate(${px(gap)},${px(-gap * 1.2)})`,
         pl: `translate(${px(-gap)},0px)`,
         pr: `translate(${px(gap)},0px)`,
         oc: `translate(0px,${px(gap * 1.1)})`,
         ft: on(at < 2),
+        cl: on(at >= 2),
+        mem: on(at < 3),
         say:
           at === 0
             ? t('The skull is in pieces. The soft spot in the middle is the fontanelle.')

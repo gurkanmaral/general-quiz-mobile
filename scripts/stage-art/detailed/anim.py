@@ -67,6 +67,22 @@ Q={'tumble':('from{transform:translate(0,-6px) rotate(-14deg)}to{transform:trans
 'hop5':('0%{transform:translateY(4px);opacity:0}40%{transform:translateY(-10px);opacity:1}100%{transform:translateY(6px);opacity:0}','1.1s ease-in-out infinite','50% 50%'),
 'dig2':('0%{transform:rotate(-34deg)}55%{transform:rotate(12deg)}100%{transform:rotate(-34deg)}','.9s ease-in infinite','0% 40%')}
 X.update(Q)
+V={'popin':('from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}','.34s ease-out both','50% 50%'),
+'bar':('from{transform:scaleY(.72)}to{transform:scaleY(1.16)}','.24s ease-in-out infinite alternate','50% 50%'),
+'jaw':('0%,40%{transform:rotate(0deg)}60%{transform:rotate(-15deg)}75%,100%{transform:rotate(0deg)}','1.4s ease-in-out infinite','0% 100%'),
+'thrash':('from{transform:translate(-2px,2px) rotate(-5deg)}to{transform:translate(2px,-3px) rotate(6deg)}','.3s ease-in-out infinite alternate','50% 100%'),
+'arrow':('0%{transform:translate(-150px,-26px);opacity:0}10%{opacity:1}24%,86%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}','2.6s ease-in infinite','50% 50%'),
+'reel':('0%,22%{transform:rotate(0deg)}34%,86%{transform:rotate(-15deg)}100%{transform:rotate(0deg)}','2.6s ease-in-out infinite','50% 100%'),
+'plummet':('0%{transform:translate(-26px,-104px) rotate(-30deg) scale(1.15);opacity:0}8%{opacity:1}85%{opacity:1}100%{transform:translate(24px,150px) rotate(300deg) scale(.3);opacity:0}','2.6s ease-in infinite','50% 50%'),
+'bolt':('0%{transform:translateX(-190px);opacity:0}10%{opacity:1}50%{opacity:1}60%,100%{transform:translateX(200px);opacity:0}','1.3s linear infinite','50% 50%'),
+'neon':('0%,46%{opacity:1}48%{opacity:.35}52%{opacity:1}54%{opacity:.5}58%,100%{opacity:1}','4.4s linear infinite','50% 50%'),
+'petal':('0%{transform:translate(20px,-30px) rotate(0deg);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translate(-70px,150px) rotate(260deg);opacity:0}','7s linear infinite','50% 50%'),
+'snow':('0%{transform:translate(8px,-30px);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translate(-22px,130px);opacity:0}','6s linear infinite','50% 50%'),
+'trudge':('from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(-1.6px) rotate(2.5deg)}','.42s ease-in-out infinite alternate','50% 100%'),
+'sweep':('from{transform:rotate(-9deg)}to{transform:rotate(9deg)}','4s ease-in-out infinite alternate','50% 0%'),
+'whale':('0%,30%{transform:translateY(16px) rotate(8deg);opacity:0}45%{opacity:1}60%{transform:translateY(-3px) rotate(-6deg);opacity:1}85%,100%{transform:translateY(18px) rotate(10deg);opacity:0}','6s ease-in-out infinite','50% 100%'),
+'scan':('0%{transform:translateY(-10px);opacity:0}15%{opacity:.8}85%{opacity:.8}100%{transform:translateY(230px);opacity:0}','4.5s linear infinite','50% 50%')}
+X.update(V)
 for n,(k,a,o) in X.items():
     CSS+=('' if CSS.endswith('\n') else '\n')+'@keyframes %s{%s}'%(n,k); ANI[n]=n+' '+a
     if o: ORIG[n]=o
