@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Measured drawings, before motion.py writes them into the app
+scripts/stage-art/stageArt.json
+__pycache__/

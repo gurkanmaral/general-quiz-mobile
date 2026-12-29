@@ -76,6 +76,12 @@ const CountSceneSchema = z.object({
   items: z.array(z.object({ label: LocalizedTextSchema, value: z.number().positive(), of: z.number().positive().optional(), display: LocalizedTextSchema, main: z.boolean().optional() })).min(2).max(4),
 });
 
+/** Illustrated scenes for a single question. The apps hold the drawing; content only names it. */
+const StageSceneSchema = z.object({
+  type: z.literal('stage'),
+  name: z.enum(['abba', 'didgeridoo', 'balloon', 'rain', 'memed', 'wilhelm', 'capitals', 'mercury', 'crusoe', 'violin', 'moonshot', 'emoji', 'carroll', 'anthem', 'trench', 'leave', 'mehter', 'castle', 'troy', 'bones']),
+});
+
 /** Scenes made for a single question. */
 const SpecialSceneSchema = z.object({
   type: z.literal('special'),
@@ -94,6 +100,7 @@ export const SceneSchema = z.discriminatedUnion('type', [
   PeopleSceneSchema,
   CountSceneSchema,
   SpecialSceneSchema,
+  StageSceneSchema,
 ]);
 export type Scene = z.infer<typeof SceneSchema>;
 

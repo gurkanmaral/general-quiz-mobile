@@ -5,22 +5,22 @@ import { colors, fonts, night } from '@/ui/theme';
 
 const KNOB = 30;
 
-/** A thumb-sized slider on a dark scene. Screen readers step it with swipe up and down. */
-export function Slider({ label, display, value, max, step, onChange }: { label: string; /** The value as text, e.g. "225 °C". */ display: string; value: number; max: number; step: number; onChange: (value: number) => void }) {
+/** A thumb-sized slider, on a dark scene unless `light`. Screen readers step it with swipe up and down. */
+export function Slider({ label, display, value, min = 0, max, step, light, onChange }: { label: string; /** The value as text, e.g. "225 °C". */ display: string; value: number; min?: number; max: number; step: number; light?: boolean; onChange: (value: number) => void }) {
   const [width, setWidth] = useState(0);
   const set = (next: number) => {
-    const rounded = Math.min(max, Math.max(0, Math.round(next / step) * step));
+    const rounded = Math.min(max, Math.max(min, min + Math.round((next - min) / step) * step));
     if (rounded !== value) onChange(rounded);
   };
   const drag = (event: GestureResponderEvent) => {
-    if (width > KNOB) set(((event.nativeEvent.locationX - KNOB / 2) / (width - KNOB)) * max);
+    if (width > KNOB) set(min + ((event.nativeEvent.locationX - KNOB / 2) / (width - KNOB)) * (max - min));
   };
-  const x = (value / max) * Math.max(0, width - KNOB);
+  const x = ((value - min) / (max - min)) * Math.max(0, width - KNOB);
   return (
     <View style={styles.root}>
       <View style={styles.head}>
-        <Text style={styles.label}>{label}</Text>
-        <Text style={styles.label}>{display}</Text>
+        <Text style={[styles.label, light && { color: colors.ink }]}>{label}</Text>
+        <Text style={[styles.label, light && { color: colors.ink }]}>{display}</Text>
       </View>
       <View
         accessible
@@ -28,7 +28,7 @@ export function Slider({ label, display, value, max, step, onChange }: { label: 
         accessibilityLabel={label}
         accessibilityValue={{ text: display }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(event) => set(value + (event.nativeEvent.actionName === 'increment' ? max / 10 : -max / 10))}
+        onAccessibilityAction={(event) => set(value + (event.nativeEvent.actionName === 'increment' ? 1 : -1) * Math.max(step, (max - min) / 10))}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
@@ -42,7 +42,7 @@ export function Slider({ label, display, value, max, step, onChange }: { label: 
         style={styles.touch}
         testID="scene-slider"
       >
-        <View pointerEvents="none" style={styles.track}>
+        <View pointerEvents="none" style={[styles.track, light && { backgroundColor: colors.panel }]}>
           <View style={[styles.fill, { width: x + KNOB / 2 }]} />
         </View>
         <View pointerEvents="none" style={[styles.knob, { left: x }]} />

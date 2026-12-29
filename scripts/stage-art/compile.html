@@ -1,0 +1,48 @@
+<!doctype html><meta charset=utf-8><body><script>
+// Output node kinds:
+//  svg layer  {b:[x,y,w,h], s:[shape...]}         static shapes, drawn once
+//  group      {b, a?:anim, d?:delay, o?:[x,y,w,h] fill box, to?:[x,y], t?:transform, p?:opacity, ms?:transition, i?:condition, c:[...]}
+//  shape      [tag, attrs, children|text]          holes stay as "{{name}}"
+const NS='http://www.w3.org/2000/svg', HO=/\{\{\s*(\w+)\s*\}\}/g, R=n=>Math.round(n*100)/100;
+const styleOf=e=>Object.fromEntries((e.getAttribute('style')||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(':');return [x.slice(0,i).trim(),x.slice(i+1).trim()]}));
+const SHAPES=['path','rect','circle','ellipse','text'];
+(async()=>{
+ const {art,orig,ani,kf}=await (await fetch('/data')).json(); const out={}, log=[];
+ for(const [slug,a] of Object.entries(art)){
+  const scene=new Function('v',a.js);
+  const body=a.body.replace(/<sc-if value="\{\{ (\w+) \}\}"[^>]*>/g,'<g data-if="$1">').replace(/<\/sc-if>/g,'</g>');
+  const doc=new DOMParser().parseFromString(`<svg xmlns="${NS}">${body}</svg>`,'image/svg+xml'); if(doc.querySelector('parsererror')) throw slug+doc.textContent;
+  const tpl=doc.documentElement; let n=0; for(const e of tpl.querySelectorAll('*')) e.setAttribute('data-n',n++);
+  const live=document.importNode(tpl,true); live.setAttribute('width',358);live.setAttribute('height',290); document.body.append(live);
+  const T=[...tpl.querySelectorAll('*')],L=[...live.querySelectorAll('*')];
+  const box={}, origin={};
+  const put=v=>{const s=scene(v); for(const w of a.words) s[w]='Kuyruk sokumu'; T.forEach((e,i)=>{for(const at of e.attributes) if(at.value.includes('{{')) L[i].setAttribute(at.name,at.value.replace(HO,(_,k)=>{if(!(k in s)) throw slug+' hole '+k;return s[k]})); if(e.tagName==='text'&&e.textContent.includes('{{')) L[i].textContent=e.textContent.replace(HO,(_,k)=>s[k]);});};
+  const step=a.hi>500?200:1; const vs=[]; for(let v=a.lo;v<=a.hi;v+=step) vs.push(v); vs.push(a.hi,a.v0);
+  for(const v of vs){put(v); T.forEach((e,i)=>{ if(!SHAPES.includes(e.tagName)) return; const b=L[i].getBBox(); let sw=0; for(let p=L[i];p&&p!==live;p=p.parentNode){if(p.getAttribute('stroke')&&!sw) sw=+(p.getAttribute('stroke-width')||1)} const m=sw?sw*(e.tagName==='path'?1.1:.6)+1:1, tx=e.tagName==='text'?8:0; const q=[b.x-m-tx,b.y-m,b.x+b.width+m+tx,b.y+b.height+m]; const o=box[i]; box[i]=o?[Math.min(o[0],q[0]),Math.min(o[1],q[1]),Math.max(o[2],q[2]),Math.max(o[3],q[3])]:q;});}
+  T.forEach((e,i)=>{if(e.tagName==='g'){const b=L[i].getBBox();origin[i]=[b.x,b.y,b.width,b.height]}});
+  live.remove();
+  const animated=e=>{const c=e.getAttribute('class');return c||0};
+  const dynG=e=>e.tagName==='g'&&(e.hasAttribute('class')||e.hasAttribute('data-if')||/\{\{|transition/.test(e.getAttribute('style')||'')||/\{\{/.test(e.getAttribute('transform')||''));
+  const dyn=e=>dynG(e)||(SHAPES.includes(e.tagName)&&e.hasAttribute('class'))||[...e.children].some(dyn);
+  const mat=t=>{const m=new DOMMatrix(); for(const [,f,x] of (t||'').matchAll(/(\w+)\(([^)]*)\)/g)){const p=x.split(/[ ,]+/).map(Number); if(f==='translate') m.translateSelf(p[0],p[1]||0); else if(f==='scale') m.scaleSelf(p[0],p[1]??p[0]); else if(f==='rotate'){ if(p.length>1) m.translateSelf(p[1],p[2]); m.rotateSelf(p[0]); if(p.length>1) m.translateSelf(-p[1],-p[2]); } else throw f} return m};
+  const thru=(b,t)=>{const m=mat(t),P=[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]].map(([x,y])=>m.transformPoint({x,y})); const X=P.map(p=>p.x),Y=P.map(p=>p.y); return [Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]};
+  const join=bs=>bs.filter(Boolean).reduce((o,q)=>o?[Math.min(o[0],q[0]),Math.min(o[1],q[1]),Math.max(o[2],q[2]),Math.max(o[3],q[3])]:q,null);
+  const inner=e=>SHAPES.includes(e.tagName)?box[e.dataset.n]:join([...e.children].map(outer));
+  const outer=e=>{const b=inner(e),t=e.getAttribute('transform');return b&&t&&!t.includes('{{')?thru(b,t):b};
+  const wh=b=>b&&[Math.floor(b[0]),Math.floor(b[1]),Math.ceil(b[2])-Math.floor(b[0]),Math.ceil(b[3])-Math.floor(b[1])];
+  const camel=s=>s.replace(/-(\w)/g,(_,c)=>c.toUpperCase());
+  const shape=e=>{const at={}; for(const x of e.attributes){ if(['data-n','class','style','font-family','xmlns'].includes(x.name)) continue; const v=x.value.replace(HO,'{{$1}}'); at[camel(x.name)]=v!==''&&!isNaN(v)?+v:v;} if(e.tagName==='text'){return ['text',at,e.textContent.replace(HO,'{{$1}}')]} return e.tagName==='g'?['g',at,[...e.children].map(shape)]:[e.tagName,at]};
+  const kids=e=>{const r=[]; let run=[]; const flush=()=>{if(!run.length) return; const b=wh(join(run.map(outer))); if(b&&b[2]>0&&b[3]>0) r.push({b,s:run.map(shape)}); run=[]}; for(const c of e.children){ if(dyn(c)){flush(); r.push(group(c))} else run.push(c)} flush(); return r};
+  const group=e=>{ if(SHAPES.includes(e.tagName)){ const cls=e.getAttribute('class'),st=styleOf(e),b=box[e.dataset.n]; if(cls==='march') return {b:wh(b),m:shape(e)}; const cp=wh(b); let f; {const g={path:0,rect:1,circle:2}[e.tagName]; f=g===1?[+e.getAttribute('x'),+e.getAttribute('y'),+e.getAttribute('width'),+e.getAttribute('height')]:g===2?[+e.getAttribute('cx')-+e.getAttribute('r'),+e.getAttribute('cy')-+e.getAttribute('r'),2*+e.getAttribute('r'),2*+e.getAttribute('r')]:0} if(!f) throw slug+' animated '+e.tagName; return {b:cp,a:cls,o:f.map(R),...(st['animation-delay']?{d:parseFloat(st['animation-delay'])}:{}),c:[{b:cp,s:[shape(e)]}]}; }
+   const st=styleOf(e),r={b:wh(inner(e))}; const cls=e.getAttribute('class'); if(cls){r.a=cls.replace(HO,'{{$1}}'); r.o=origin[e.dataset.n].map(R)} if(st['animation-delay']) r.d=parseFloat(st['animation-delay']); if(st['transform-origin']) r.to=st['transform-origin'].split(' ').map(parseFloat);
+   const t=st.transform||e.getAttribute('transform'); if(t) r.t=t.replace(HO,'{{$1}}'); if(st.opacity) r.p=st.opacity.replace(HO,'{{$1}}'); if(st.transition) r.ms=st.transition; if(e.hasAttribute('data-if')) r.i=e.getAttribute('data-if');
+   for(const k in st) if(!['transform','opacity','transition','animation-delay','transform-origin'].includes(k)) log.push(slug+' style '+k);
+   if(!r.b){log.push(slug+' empty group');return null}
+   r.c=kids(e); return r};
+  out[slug]={bg:a.bg.replace(HO,'{{$1}}'),c:kids(tpl).filter(Boolean)};
+  const cnt=JSON.stringify(out[slug]); log.push(slug+' layers '+(cnt.match(/"s":/g)||[]).length+' groups '+(cnt.match(/"c":/g)||[]).length+' '+cnt.length+'b');
+ }
+ await fetch('/save',{method:'POST',body:JSON.stringify(out)}); document.title='done'; document.body.innerText=log.join('\n');
+})().catch(e=>{document.body.innerText='FAIL '+(e.stack||e)});
+</script>
+</body>

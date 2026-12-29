@@ -11,6 +11,7 @@ import { colors, fonts, islands, night, type IslandKey } from '@/ui/theme';
 import { Slider } from './Slider';
 import { Boiling, Choir, Jellyfish, Nose, Prism, Runes, Tablet } from './specials';
 import { EiffelTower, Pantry, Particles, Prints, QrCode, Route, Sax, Spectrum } from './specials2';
+import { StageScene } from './stages';
 
 type Of<T extends Scene['type']> = Extract<Scene, { type: T }>;
 type Look = { island: IslandKey };
@@ -41,6 +42,8 @@ export function SceneView({ scene, island }: { scene: Scene } & Look) {
       return <Strings scene={scene} />;
     case 'silence':
       return <Silence scene={scene} />;
+    case 'stage':
+      return <StageScene name={scene.name} />;
     case 'special':
       return <Special name={scene.name} />;
     case 'people':
