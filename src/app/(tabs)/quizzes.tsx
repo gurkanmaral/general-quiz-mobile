@@ -275,7 +275,7 @@ export default function QuizzesScreen() {
             {state.quizzes
               .filter((quiz) => filter === 'All' || quiz.category === filter)
               .map((quiz, index) => (
-                <Animated.View key={quiz.slug} entering={FadeInDown.delay(index * 60).springify().damping(16)}>
+                <Animated.View key={quiz.slug} entering={FadeInDown.delay(index * 60).duration(220)}>
                   <QuizCard quiz={quiz} waiting={duels.find((duel) => duel.quiz.slug === quiz.slug && isMyTurn(duel))} />
                 </Animated.View>
               ))}

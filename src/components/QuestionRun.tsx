@@ -93,7 +93,7 @@ export function QuestionRun<R extends RunReveal>({ title, questions, start = 0, 
         ))}
       </View>
       {reveal ? (
-        <Animated.View entering={FadeInDown.springify().damping(15)} style={styles.reveal}>
+        <Animated.View entering={FadeInDown.duration(220)} style={styles.reveal}>
           <Button size="lg" icon="arrow" label={last ? t('See your result') : t('Next question')} onPress={next} testID="run-next" />
           <Block flat color={reveal.correct ? colors.correct : colors.blush} style={styles.story}>
             <Text style={styles.verdict} accessibilityLiveRegion="polite">

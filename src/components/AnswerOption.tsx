@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { haptics } from '@/lib/haptics';
 import { Icon } from '@/ui/kit';
-import { OVERSHOOT, SLIDE } from '@/ui/motion';
+import { SETTLE } from '@/ui/motion';
 import { colors, fonts } from '@/ui/theme';
 import { t } from '@/lib/translate';
 
@@ -19,7 +19,7 @@ const LOOK: Look = {
 
 /** On an island's own colour: white capsules, dark green for the right answer. */
 const ISLAND_LOOK: Look = {
-  idle: { bg: colors.white, chip: colors.panel, mark: colors.ink, hint: colors.muted },
+  idle: { bg: colors.white, chip: 'rgba(31,36,33,0.08)', mark: colors.ink, hint: colors.muted },
   selected: { bg: colors.white, chip: colors.ink, mark: colors.white, hint: colors.muted, ring: colors.ink },
   correct: { bg: colors.up, chip: colors.lime, mark: colors.ink, hint: colors.white, text: colors.white },
   wrong: { bg: colors.white, chip: colors.down, mark: colors.white, hint: colors.down, text: colors.down },
@@ -32,7 +32,7 @@ const SLOT = CHIP + INSET * 2;
 /**
  * One answer choice (web .knowledge-option): a capsule with a round letter chip on its trailing
  * edge. Picking it slides the chip to the leading edge, fills it ink and swaps the letter for a
- * check, next to a small "Your pick". Once revealed the chip turns green (✓) or coral (×).
+ * check, next to a small "Your pick". On an island's colour the chip is empty and stays put. Once revealed the chip turns green (✓) or coral (×).
  */
 export function AnswerOption({
   index,
@@ -61,15 +61,17 @@ export function AnswerOption({
   const marked = state !== 'idle';
   const still = useReducedMotion();
   const width = useSharedValue(0);
-  const slide = useSharedValue(picked ? 1 : 0);
+  // On an island the chip stays where it is; only its fill and mark change.
+  const slides = picked && !onIsland;
+  const slide = useSharedValue(slides ? 1 : 0);
   const mark = useSharedValue(marked ? 1 : 0);
   const press = useSharedValue(0);
 
   useEffect(() => {
-    slide.value = still ? (picked ? 1 : 0) : withTiming(picked ? 1 : 0, { duration: 400, easing: SLIDE });
-  }, [slide, picked, still]);
+    slide.value = still ? (slides ? 1 : 0) : withTiming(slides ? 1 : 0, { duration: 260, easing: SETTLE });
+  }, [slide, slides, still]);
   useEffect(() => {
-    mark.value = still ? (marked ? 1 : 0) : marked ? withDelay(120, withTiming(1, { duration: 400, easing: OVERSHOOT })) : withTiming(0, { duration: 150 });
+    mark.value = still ? (marked ? 1 : 0) : marked ? withDelay(120, withTiming(1, { duration: 200, easing: SETTLE })) : withTiming(0, { duration: 150 });
   }, [mark, marked, still]);
 
   const chipStyle = useAnimatedStyle(() => ({
@@ -97,7 +99,7 @@ export function AnswerOption({
         press.value = withTiming(1, { duration: 90 });
       }}
       onPressOut={() => {
-        press.value = withTiming(0, { duration: 400, easing: OVERSHOOT });
+        press.value = withTiming(0, { duration: 200, easing: SETTLE });
       }}
       onLayout={(event) => {
         width.value = event.nativeEvent.layout.width;
@@ -111,10 +113,10 @@ export function AnswerOption({
       <Animated.View style={[styles.row, textStyle]}>
         <Text style={[styles.text, onIsland && styles.textIsland, marked && styles.textMarked, look.text ? { color: look.text } : null]}>{label}</Text>
         {faces}
-        {picked && !faces && <Text style={[styles.hint, { color: look.hint }]}>{t('Your pick')}</Text>}
+        {picked && !faces && !(onIsland && state === 'selected') && <Text style={[styles.hint, { color: look.hint }]}>{t('Your pick')}</Text>}
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.chip, { backgroundColor: look.chip }, chipStyle]}>
-        <Animated.Text style={[styles.letter, letterStyle]}>{letter}</Animated.Text>
+        {!onIsland && <Animated.Text style={[styles.letter, letterStyle]}>{letter}</Animated.Text>}
         <Animated.View style={[styles.mark, markStyle]}>
           <Icon name={state === 'wrong' ? 'close' : 'check'} size={18} color={look.mark} strokeWidth={2.6} />
         </Animated.View>

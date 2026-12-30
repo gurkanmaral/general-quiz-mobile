@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { STREAK_REPAIR_DAYS, countsForStreak } from '@/shared';
 import { useAccount } from '@/lib/account';
 import type { KnowledgeQuestion } from '@/lib/knowledge';
@@ -14,11 +14,12 @@ import { Body, Button, Display, ErrorText, LinkButton } from '@/ui/kit';
 import { Rise } from '@/ui/motion';
 import { Island, ISLAND_BOX } from '@/ui/islands/Island';
 import { colors, fonts, islandFor } from '@/ui/theme';
-import { localize, t } from '@/lib/translate';
+import { t } from '@/lib/translate';
 import { OptionFaces, crowdLine } from './AnswerCrowd';
 
 /** How long the marked options stay up before the reveal takes their place. */
 const LINGER = 1300;
+const ISLAND_SCALE = 0.86;
 
 /** The day's questions as island chips: answered ones and the next open one can be opened. */
 export function StepChips({ questions, history, viewKey, current, onStep }: { questions: readonly KnowledgeQuestion[]; history: DailyHistory; viewKey: string; /** The question on screen; none on the summary. */ current: number | null; onStep: (position: number) => void }) {
@@ -48,6 +49,34 @@ export function StepChips({ questions, history, viewKey, current, onStep }: { qu
                 <Text style={styles.stepMarkText}>{answer.correct ? '✓' : '×'}</Text>
               </View>
             )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** How far into the day this is, as a bar in parts; an answered part, or the next open one, can be opened. */
+function DayProgress({ questions, history, viewKey, current, onStep }: { questions: readonly KnowledgeQuestion[]; history: DailyHistory; viewKey: string; current: number; onStep: (position: number) => void }) {
+  const answered = answersOf(history, viewKey).length;
+  return (
+    <View style={styles.progress} accessibilityLabel={t('Today’s questions')}>
+      {questions.map((item, at) => {
+        const answer = answerAt(history, viewKey, at);
+        const here = at === current;
+        const closed = here || !(answer || at === answered);
+        return (
+          <Pressable
+            key={item.id}
+            accessibilityRole="button"
+            accessibilityLabel={t('Question {0}: {1}', at + 1, t(item.category))}
+            accessibilityState={{ selected: here, disabled: closed }}
+            disabled={closed}
+            onPress={() => onStep(at)}
+            style={styles.part}
+            testID={`step-${at + 1}`}
+          >
+            <View style={[styles.bar, (answer || here) && styles.barOn]} />
           </Pressable>
         );
       })}
@@ -136,27 +165,17 @@ export function DailyQuestionView({
   return (
     <View style={styles.root}>
       <View style={styles.ask}>
-        {size > 1 && <StepChips questions={questions} history={history} viewKey={viewKey} current={position} onStep={onStep} />}
+        {size > 1 && <DayProgress questions={questions} history={history} viewKey={viewKey} current={position} onStep={onStep} />}
         <View style={styles.meta}>
-          <View style={styles.category}>
-            <Text style={styles.categoryText}>{t(question.category)}</Text>
-          </View>
+          <Text style={styles.metaText}>{t(question.category)}</Text>
           <Text style={styles.metaText}>{size > 1 ? t('Question {0} of {1}', position + 1, size) : dateLabel}</Text>
         </View>
-        {showReveal ? (
-          <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.verdictBox}>
-            <Text style={styles.asked}>{question.question}</Text>
-            <Text style={styles.verdict} accessibilityLiveRegion="polite">
-              {correct ? t('You got it.') : t('Not this time—but now you know.')}
-              {friendAnswers.length > 0 && ` ${crowdLine(friendAnswers, correct, question.options)}`}
-            </Text>
-            <Display style={styles.headline} accessibilityRole="header">
-              {question.reveal ? localize(question.reveal.headline) : question.answerTitle}
-            </Display>
-          </Animated.View>
-        ) : (
+        {!showReveal && (
           <>
-            <Rise delay={60}>
+            <View style={styles.island} pointerEvents="none">
+              <Island category={islandFor(question.category)} scale={ISLAND_SCALE} />
+            </View>
+            <Rise delay={0}>
               <Display style={styles.question} accessibilityRole="header">
                 {question.question}
               </Display>
@@ -166,7 +185,7 @@ export function DailyQuestionView({
                 const crowd = friendAnswers.filter((item) => item.selectedIndex === index);
                 const mine = submitted && selected === index && account.ready;
                 return (
-                  <Rise key={option} delay={110 + index * 45}>
+                  <Rise key={option} delay={60}>
                     <AnswerOption
                       onIsland
                       index={index}
@@ -183,7 +202,13 @@ export function DailyQuestionView({
             </View>
             {!submitted && (
               <View style={styles.submitArea}>
-                <Button label={saving ? t('Saving…') : t('Reveal the answer')} icon="arrow" size="lg" busy={saving} disabled={selected === null || !answerable} onPress={() => void submit()} testID="reveal" />
+                {selected === null ? (
+                  <View style={styles.pick}>
+                    <Text style={styles.pickText}>{t('Pick an answer')}</Text>
+                  </View>
+                ) : (
+                  <Button label={saving ? t('Saving…') : t('Reveal the answer')} icon="arrow" size="lg" busy={saving} disabled={!answerable} onPress={() => void submit()} testID="reveal" />
+                )}
                 {progress.error ? (
                   <View style={styles.noteRow}>
                     <ErrorText>{progress.error}</ErrorText>
@@ -202,8 +227,8 @@ export function DailyQuestionView({
       </View>
 
       {showReveal && selected !== null && (
-        <Animated.View entering={FadeInDown.delay(80).springify().damping(18)} style={styles.reveal}>
-          <RevealView question={question} selected={selected} friends={friendAnswers} me={account.ready ? { avatar: account.me?.avatar ?? null } : undefined} returnTo={isToday ? '/' : `/day/${viewKey}`} />
+        <Animated.View entering={FadeIn.delay(60).duration(220)} style={styles.reveal}>
+          <RevealView question={question} selected={selected} friends={friendAnswers} verdict={friendAnswers.length > 0 ? crowdLine(friendAnswers, correct, question.options) : undefined} me={account.ready ? { avatar: account.me?.avatar ?? null } : undefined} returnTo={isToday ? '/' : `/day/${viewKey}`} />
           {!account.ready && account.status !== 'loading' && (
             <View style={styles.noteRow}>
               <Body style={styles.saveStreakText}>{t('Keep your streak on every device.')}</Body>
@@ -217,7 +242,7 @@ export function DailyQuestionView({
 }
 
 const styles = StyleSheet.create({
-  root: { gap: 22 },
+  root: { gap: 14 },
   ask: { gap: 14 },
   steps: { flexDirection: 'row', gap: 8 },
   step: { flex: 1, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.45)' },
@@ -225,19 +250,21 @@ const styles = StyleSheet.create({
   stepCurrent: { backgroundColor: colors.white },
   stepMark: { position: 'absolute', top: -6, right: -4, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   stepMarkText: { fontFamily: fonts.bodyBlack, fontSize: 11, lineHeight: 13, color: colors.white },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  category: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.white },
-  categoryText: { fontFamily: fonts.bodyHeavy, fontSize: 14, color: colors.ink },
-  metaText: { fontFamily: fonts.bodyHeavy, fontSize: 14, color: colors.ink },
+  progress: { flexDirection: 'row', gap: 6 },
+  // The bar is thin; the part around it is tall enough for a thumb.
+  part: { flex: 1, height: 44, marginVertical: -18, justifyContent: 'center' },
+  bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
+  barOn: { backgroundColor: colors.ink },
+  island: { alignItems: 'center', marginVertical: 4 },
+  pick: { height: 56, alignItems: 'center', justifyContent: 'center' },
+  pickText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
+  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  metaText: { fontFamily: fonts.bodyHeavy, fontSize: 15, color: colors.ink },
   question: { fontSize: 29, lineHeight: 32, letterSpacing: -1.1 },
   options: { gap: 8 },
   submitArea: { gap: 12, marginTop: 2 },
   next: { textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 13.5, lineHeight: 19, color: colors.ink },
   noteRow: { gap: 6 },
-  verdictBox: { gap: 6 },
-  asked: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 19, color: colors.ink },
-  verdict: { marginTop: 4, fontFamily: fonts.bodyHeavy, fontSize: 15, lineHeight: 20, color: colors.ink },
-  headline: { fontSize: 28, lineHeight: 32, letterSpacing: -1 },
   reveal: { gap: 14 },
   saveStreakText: { fontSize: 14 },
 });

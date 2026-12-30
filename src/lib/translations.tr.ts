@@ -1164,4 +1164,9 @@ export const TR: Readonly<Record<string, string>> = {
   "The birds split into small groups and run at up to 50 km/h. In one ambush the gun jams.": "Kuşlar küçük gruplara dağılıp saatte 50 km'ye varan hızla kaçıyor. Bir pusuda tüfek tutukluk yapıyor.",
   "They mount a gun on a truck. It cannot catch the birds, and the ride is too rough to fire a single shot.": "Bir tüfeği kamyona bağlıyorlar. Kamyon kuşlara yetişemiyor, sarsıntıdan tek mermi bile atılamıyor.",
   "In December the army goes home, 9,860 rounds later. The emus stay. The major compares them to tanks.": "Aralıkta ordu geri çekiliyor: 9.860 mermi gitti, emular kaldı. Binbaşı onları tanklara benzetiyor.",
+  "You got it: {0}": "Bildin: {0}",
+  "The answer: {0}": "Cevap: {0}",
+  "Why not the others?": "Diğerleri neden değil?",
+  "The same five questions. Who knows more?": "Aynı beş soru, kim daha çok bilecek?",
+  "See which island your Friends are on, and compare scores at the end of the day.": "Arkadaşının hangi adada olduğunu gör, günün sonunda puanları karşılaştır.",
 };

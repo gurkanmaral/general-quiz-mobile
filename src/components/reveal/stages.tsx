@@ -551,7 +551,8 @@ const SCENES: Record<StageName, () => Scene> = {
   }),
 };
 
-export function StageScene({ name }: { name: StageName }) {
+/** The picture, then `intro` (the answer), what the scene says now and its control. */
+export function StageScene({ name, intro }: { name: StageName; intro?: ReactNode }) {
   const [scene] = useState(SCENES[name]);
   const { control } = scene;
   const [at, setAt] = useState(scene.start);
@@ -567,6 +568,8 @@ export function StageScene({ name }: { name: StageName }) {
       <View style={styles.bleed}>
         <Stage name={name} label={scene.label} values={values as StageValues} />
       </View>
+      {intro}
+      <Say>{say}</Say>
       {control.kind === 'slide' ? (
         <Slider light label={control.label} display={control.display(at)} value={at} min={control.min} max={control.max} step={control.step ?? 1} onChange={setAt} />
       ) : control.kind === 'tap' ? (
@@ -582,7 +585,6 @@ export function StageScene({ name }: { name: StageName }) {
       ) : (
         <Steps labels={control.labels} value={at} onChange={setAt} />
       )}
-      <Say>{say}</Say>
     </View>
   );
 }
@@ -599,5 +601,6 @@ const styles = StyleSheet.create({
   root: { gap: 12 },
   // The drawing fills the panel's top edge to edge; 20 is the panel's own padding.
   bleed: { marginTop: -20, marginHorizontal: -20, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
-  say: { minHeight: 50, fontFamily: fonts.bodyHeavy, fontSize: 19, lineHeight: 25, letterSpacing: -0.4, color: colors.ink },
+  // Room for three lines, so the control below stays under the thumb while the words change.
+  say: { minHeight: 69, fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 23, color: colors.ink },
 });

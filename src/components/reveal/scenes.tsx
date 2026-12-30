@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
@@ -24,7 +24,18 @@ export function isNight(scene: Scene): boolean {
   return scene.type === 'symbol' || scene.type === 'silence' || scene.type === 'strings' || scene.type === 'choice' || (scene.type === 'compare' && Boolean(scene.sweep)) || (scene.type === 'special' && !DAYLIGHT.includes(scene.name));
 }
 
-export function SceneView({ scene, island }: { scene: Scene } & Look) {
+/** `intro` (the answer) goes under a painted scene's picture and above every other scene. */
+export function SceneView({ scene, island, intro }: { scene: Scene; intro?: ReactNode } & Look) {
+  if (scene.type === 'stage') return <StageScene name={scene.name} intro={intro} />;
+  return (
+    <>
+      {intro}
+      <PlainScene scene={scene} island={island} />
+    </>
+  );
+}
+
+function PlainScene({ scene, island }: { scene: Exclude<Scene, { type: 'stage' }> } & Look) {
   switch (scene.type) {
     case 'timeline':
       return <Timeline scene={scene} island={island} />;
@@ -42,8 +53,6 @@ export function SceneView({ scene, island }: { scene: Scene } & Look) {
       return <Strings scene={scene} />;
     case 'silence':
       return <Silence scene={scene} />;
-    case 'stage':
-      return <StageScene name={scene.name} />;
     case 'special':
       return <Special name={scene.name} />;
     case 'people':

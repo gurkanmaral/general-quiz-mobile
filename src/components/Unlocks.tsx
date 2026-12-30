@@ -33,7 +33,7 @@ export function UnlockCelebration({ unlocks }: { unlocks: readonly UnlockedAward
     <View style={styles.unlocks}>
       <Display style={styles.unlocksTitle}>{unlocks.length === 1 ? t('🎉 New unlock!') : t('🎉 {0} new unlocks!', unlocks.length)}</Display>
       {unlocks.map((award, index) => (
-        <Animated.View key={award.slug} entering={ZoomIn.delay(150 + index * 140).springify().damping(12)}>
+        <Animated.View key={award.slug} entering={ZoomIn.delay(150 + index * 140).duration(220)}>
           <Block color={award.kind === 'badge' ? colors.cream : colors.violet} style={styles.unlock}>
             <Text style={styles.unlockIcon}>{award.icon}</Text>
             <View style={styles.unlockBody}>

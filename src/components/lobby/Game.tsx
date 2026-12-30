@@ -38,14 +38,14 @@ function StandingChip({ state, player, gained }: { state: LobbyState; player: Lo
   if (state.phase === 'reveal') {
     if (gained === null) return null;
     return (
-      <Animated.View entering={ZoomIn.springify().damping(10)}>
+      <Animated.View entering={ZoomIn.duration(220)}>
         {gained > 0 ? <Chip label={`+${gained}`} color={colors.lime} /> : <Text style={styles.quiet}>+0</Text>}
       </Animated.View>
     );
   }
   if (state.phase !== 'question') return null;
   return player.answered ? (
-    <Animated.View key="in" entering={ZoomIn.springify().damping(10)}>
+    <Animated.View key="in" entering={ZoomIn.duration(220)}>
       <Chip label={t('✓ Locked in')} color={colors.lime} />
     </Animated.View>
   ) : (
@@ -82,7 +82,7 @@ export function LiveStandings({ state }: { state: LobbyState }) {
           const me = row.userId === state.me;
           const offline = Boolean(player && !player.connected);
           return (
-            <Animated.View key={row.userId} layout={LinearTransition.springify().damping(17).stiffness(140)} style={[styles.row, me && styles.rowMe, offline && styles.rowOffline]}>
+            <Animated.View key={row.userId} layout={LinearTransition.duration(220).stiffness(140)} style={[styles.row, me && styles.rowMe, offline && styles.rowOffline]}>
               <View style={[styles.reach, { width: `${(row.score / most) * 100}%` }]} />
               <View style={[styles.rank, row.rank === 1 && styles.rankFirst]}>
                 <Text style={styles.rankText}>{row.rank}</Text>
@@ -96,7 +96,7 @@ export function LiveStandings({ state }: { state: LobbyState }) {
                 <StandingChip state={state} player={player} gained={gained} />
               </View>
               <View style={styles.rowScore}>
-                <Animated.Text key={row.score} entering={gained ? ZoomIn.springify().damping(8) : undefined} style={[styles.score, styles.onNight]}>
+                <Animated.Text key={row.score} entering={gained ? ZoomIn.duration(220) : undefined} style={[styles.score, styles.onNight]}>
                   {row.score}
                 </Animated.Text>
                 {move !== 0 && (
@@ -133,7 +133,7 @@ function AnswerTracker({ state, locked }: { state: LobbyState; locked: boolean }
               <View key={player.id}>
                 <Avatar id={player.avatar} size="sm" faded={!player.answered} />
                 {player.answered && (
-                  <Animated.View entering={ZoomIn.springify().damping(9)} style={styles.check}>
+                  <Animated.View entering={ZoomIn.duration(220)} style={styles.check}>
                     <Text style={styles.checkText}>✓</Text>
                   </Animated.View>
                 )}
@@ -231,7 +231,7 @@ export function QuestionView({ state, send }: { state: LobbyState; send: Send })
           <Text style={styles.eyebrow}>{question.difficulty === 'expert' ? `${t('Expert')} · ${localize(question.eyebrow)}` : localize(question.eyebrow)}</Text>
         </View>
       </View>
-      <Animated.View entering={FadeInDown.springify().damping(16)} style={styles.questionBlock}>
+      <Animated.View entering={FadeInDown.duration(220)} style={styles.questionBlock}>
         <Display style={styles.question} accessibilityRole="header">
           {localize(question.text)}
         </Display>
@@ -258,7 +258,7 @@ export function RevealView({ state }: { state: LobbyState }) {
       </View>
       <Display style={styles.question}>{localize(reveal.text)}</Display>
       <NightOptions options={reveal.options.map(localize)} chosen={mine?.selectedIndex ?? null} correct={reveal.correctIndex} disabled />
-      <Animated.View entering={FadeInDown.springify().damping(15)}>
+      <Animated.View entering={FadeInDown.duration(220)}>
         <Block flat radius={28} color={correct ? colors.correct : colors.blush} style={styles.reveal}>
           <Text style={styles.verdict} accessibilityLiveRegion="polite">
             {mine?.correct ? t('+{0} points!', mine.points) : mine?.selectedIndex === null ? t("Time's up — 0 points.") : t('Not this time — 0 points.')}
@@ -303,7 +303,7 @@ export function PodiumView({ state }: { state: LobbyState }) {
         )}
         <View style={styles.podium} accessibilityLabel={t('Podium')}>
           {top.map((row, index) => (
-            <Animated.View key={row.userId} entering={FadeInDown.delay(250 + (2 - index) * 180).springify().damping(12)} style={styles.podiumCol}>
+            <Animated.View key={row.userId} entering={FadeInDown.delay(250 + (2 - index) * 180).duration(220)} style={styles.podiumCol}>
               <Avatar id={row.player.avatar} size="lg" />
               <Text style={styles.podiumName} numberOfLines={1}>
                 {row.player.username}

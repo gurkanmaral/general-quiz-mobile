@@ -26,6 +26,7 @@ nogrin(d)
 DETAILED={'abba','didgeridoo','balloon','rain','memed','mercury','crusoe','violin','moonshot','carroll','trench','castle','troy','wilhelm','capitals','emoji','anthem','leave','mehter','bones','flamingo','dracula','monalisa','theremin','uyuni','jellyfish','lighthouse','emu'}
 app.update({NAMES[k]:clean(v) for k,v in d.items() if NAMES[k] not in DETAILED}); app.update({k:clean(v) for k,v in rich.items()})
 json.dump(app,open(M+'stageArt.json','w'),ensure_ascii=False,separators=(',',':'))
+TINY={'shake','vib','st1','st2','jolt','lope','hover','quake','walk','trudge','crawl','sing','hop4'}
 kf=frames(anim.CSS); L=[]
 used=set(re.findall(r'"a":"(\w+)"',open(M+'stageArt.json').read()))|{'shake','bob','ouch','vib','beat','clapl','clapr','key','st1','st2','bow2','sway2'}
 for cls in sorted(used):
@@ -41,6 +42,9 @@ for cls in sorted(used):
         if 'transform' in x: o.append("transform: '"+x['transform'].replace('rotate(0)','rotate(0deg)')+"'")
         if 'opacity' in x: o.append(f"opacity: {float(x['opacity']):g}")
         return '{ '+', '.join(o)+' }'
+    # Calm: quick loops tire the eye on a phone, so anything under 1.3 s runs slower, and the finest shakes are smaller too.
+    if 'infinite' in p and float(times[0])<1.3: times[0]=f'{float(times[0])*1.6:.3g}'
+    if cls in TINY: f={k:{**v,**({'transform':re.sub(r'-?\d*\.?\d+(?=px|deg)',lambda m:f'{float(m.group())*.5:g}',v['transform'])} if 'transform' in v else {})} for k,v in f.items()}
     extra=''
     if cls in ORIG: o=ORIG[cls].replace('%','').split(); extra+=f', origin: [{float(o[0])/100:g}, {float(o[1])/100:g}]'
     if 'alternate' in p: extra+=', alternate: true'

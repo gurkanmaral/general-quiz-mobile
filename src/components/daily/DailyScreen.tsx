@@ -109,7 +109,9 @@ export function DailyScreen({ viewKey }: { viewKey: string }) {
           <Button size="lg" icon="share" label={shareFailed ? t('Share failed') : t('Share as text')} onPress={() => void shareAsText()} />
         )
       }
-      header={isToday ? <AppHeader /> : <BackBar title={dateLabel} right={<Button size="sm" tone="white" icon="arrow" label={t('Back to today')} onPress={() => router.navigate('/')} />} />}
+      bare={asking}
+      // A question has the screen to itself; the brand and account bar is on every other page.
+      header={isToday ? asking ? undefined : <AppHeader /> : <BackBar title={dateLabel} right={<Button size="sm" tone="white" icon="arrow" label={t('Back to today')} onPress={() => router.navigate('/')} />} />}
       contentStyle={styles.content}
       onRefresh={
         isToday

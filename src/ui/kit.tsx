@@ -6,7 +6,7 @@ import { haptics } from '@/lib/haptics';
 import type { AvatarId, ContentLanguage } from '@/contracts';
 import { AVATAR_ART, AVATAR_TILE } from '@/ui/avatarArt';
 import { colors, fonts, islandFor, islands, radius as radii, shadows } from './theme';
-import { OVERSHOOT } from './motion';
+import { SETTLE } from './motion';
 import { t, turkishCaps } from '@/lib/translate';
 
 // ---------------------------------------------------------------------------------------------
@@ -122,7 +122,7 @@ export function PressBlock({
         pressed.value = withTiming(1, { duration: 90 });
       }}
       onPressOut={() => {
-        pressed.value = withTiming(0, { duration: 400, easing: OVERSHOOT });
+        pressed.value = withTiming(0, { duration: 200, easing: SETTLE });
       }}
       disabled={disabled}
       accessibilityRole={accessibilityRole}

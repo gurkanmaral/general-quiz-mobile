@@ -154,7 +154,7 @@ export default function SoloGameScreen() {
       >
         <Block radius={28} style={styles.card}>
           <Kicker color={accent}>{title}</Kicker>
-          <Animated.View entering={ZoomIn.springify().damping(11)} style={styles.scoreRow} accessible accessibilityLabel={t('{0} out of {1}', result.score, result.total)}>
+          <Animated.View entering={ZoomIn.duration(220)} style={styles.scoreRow} accessible accessibilityLabel={t('{0} out of {1}', result.score, result.total)}>
             <Text style={styles.score}>{result.score}</Text>
             <Text style={styles.scoreTotal}>/{result.total}</Text>
           </Animated.View>
@@ -226,7 +226,7 @@ export default function SoloGameScreen() {
           {question.difficulty === 'expert' && <Chip label={t('Expert')} color={colors.coral} />}
           <Text style={styles.eyebrow}>{localize(question.eyebrow)}</Text>
         </View>
-        <Animated.View key={question.slug} entering={FadeInDown.springify().damping(16)} style={styles.questionBlock}>
+        <Animated.View key={question.slug} entering={FadeInDown.duration(220)} style={styles.questionBlock}>
           <Display style={styles.question} accessibilityRole="header">
             {localize(question.text)}
           </Display>
@@ -238,7 +238,7 @@ export default function SoloGameScreen() {
         </Animated.View>
         {reveal && (
           <Animated.View
-            entering={FadeInDown.springify().damping(15)}
+            entering={FadeInDown.duration(220)}
             onLayout={(event) => {
               revealY.current = event.nativeEvent.layout.y;
             }}

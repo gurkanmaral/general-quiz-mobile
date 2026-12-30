@@ -19,7 +19,7 @@ def frames(CSS=CSS):
     kf={}
     for l in CSS.split('@keyframes ')[1:]:
         m=re.match(r'(\w+)\{(.*)\}$',l.strip()); f={}
-        for sel,body in re.findall(r'([\w%,]+)\{([^}]*)\}',m.group(2)):
+        for sel,body in re.findall(r'([\w%,.]+)\{([^}]*)\}',m.group(2)):
             d=dict(x.split(':',1) for x in body.split(';') if x)
             for s in sel.split(','): f[{'from':'0%','to':'100%'}.get(s,s)]=d
         kf[m.group(1)]=f

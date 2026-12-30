@@ -121,7 +121,7 @@ export function DaySummary({ score, total, streak, dateLabel, stops, missed, row
   return (
     <View style={styles.root}>
       <PostcardPicture score={score} total={total} streak={streak} dateLabel={dateLabel} stops={stops} view={picture} />
-      <Animated.View entering={FadeInDown.springify().damping(16)} style={styles.card}>
+      <Animated.View entering={FadeInDown.duration(220)} style={styles.card}>
         <View style={styles.sea}>
           <DayRoute layout="card" width={width} stops={stops} label={t('The day’s route: {0} of {1} islands right.', score, total)} />
         </View>

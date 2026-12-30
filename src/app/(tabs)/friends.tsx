@@ -10,6 +10,7 @@ import { useProgress } from '@/lib/progress';
 import { friendLink, nudgeLink, shareText } from '@/lib/share';
 import { DuelList, DuelPicker } from '@/components/friends/Duels';
 import { GroupList } from '@/components/friends/Groups';
+import { FriendsInvite } from '@/components/friends/FriendsInvite';
 import { Regatta, raceHeadline } from '@/components/friends/Regatta';
 import { AppHeader, Screen } from '@/ui/Screen';
 import { Avatar, Block, Body, Button, Chip, Display, ErrorText, Field, Note, PageTitle, Skeleton } from '@/ui/kit';
@@ -79,7 +80,7 @@ function FriendRow({ friend, busy, onRemove, onNudge }: { friend: Friend; busy: 
 
 /** Friends (FR-21–FR-23): add by Username or friend link, requests, Friends and Nudges. */
 export default function FriendsScreen() {
-  const { ready, requireSignIn } = useAccount();
+  const { ready, status, openSignIn, requireSignIn } = useAccount();
   const { today } = useProgress();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -174,9 +175,9 @@ export default function FriendsScreen() {
 
   if (!ready) {
     return (
-      <Screen header={<AppHeader />}>
+      <Screen header={<AppHeader />} bare>
         <PageTitle>{t('Friends')}</PageTitle>
-        <Note action={{ label: t('Sign in'), onPress: () => requireSignIn('/friends') }}>{t('Sign in to add Friends and see who played today.')}</Note>
+        <FriendsInvite signedIn={status === 'signedIn'} onSignUp={() => openSignIn('signUp', '/friends')} onSignIn={() => requireSignIn('/friends')} />
       </Screen>
     );
   }

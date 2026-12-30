@@ -97,7 +97,7 @@ export function ReminderOffer() {
   if (hidden || reminder.enabled || !playedToday) return null;
   const time = formatTime(reminder.hour, reminder.minute);
   return (
-    <Animated.View entering={FadeInDown.delay(600).springify().damping(15)}>
+    <Animated.View entering={FadeInDown.delay(600).duration(220)}>
       <Block color={colors.sky} style={styles.offer}>
         <Text style={styles.offerEmoji}>🔔</Text>
         <Display style={styles.offerTitle}>{t('Come back tomorrow?')}</Display>

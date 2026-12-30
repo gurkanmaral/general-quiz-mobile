@@ -47,7 +47,7 @@ export default function NotificationsScreen() {
       {failed && <Note tone="error">{t("Couldn't load notifications.")}</Note>}
       {items && items.length === 0 && <Note>{t('Nothing yet. Friend Requests, Nudges and Lobby Invites show up here.')}</Note>}
       {items?.map((item, index) => (
-        <Animated.View key={item.id} entering={FadeInDown.delay(index * 40).springify().damping(16)}>
+        <Animated.View key={item.id} entering={FadeInDown.delay(index * 40).duration(220)}>
           <PressBlock radius={24} color={item.read ? colors.white : colors.cream} onPress={() => router.push(notificationTarget(item) as Href)} accessibilityRole="link" style={styles.item}>
             <Avatar id={item.actor.avatar} />
             <View style={styles.body}>

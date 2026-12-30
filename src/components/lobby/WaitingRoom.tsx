@@ -37,7 +37,7 @@ function CodeTiles({ code }: { code: string }) {
   return (
     <View style={styles.tiles} accessible accessibilityLabel={t('Join code {0}', code.split('').join(' '))}>
       {[...code].map((char, index) => (
-        <Animated.View key={`${index}-${char}`} entering={FlipInXUp.delay(index * 70).springify().damping(12)} style={styles.tile}>
+        <Animated.View key={`${index}-${char}`} entering={FlipInXUp.delay(index * 70).duration(220)} style={styles.tile}>
           <Text style={styles.tileText}>{char}</Text>
         </Animated.View>
       ))}
@@ -189,7 +189,7 @@ function PlayerSeats({ state, isHost, send }: { state: LobbyState; isHost: boole
         const host = player.id === state.hostId;
         const me = player.id === state.me;
         return (
-          <Animated.View key={player.id} entering={ZoomIn.springify().damping(13)}>
+          <Animated.View key={player.id} entering={ZoomIn.duration(220)}>
             <Block dashed={!player.connected} color={me ? colors.cream : colors.white} style={[styles.seat, !player.connected && styles.seatOffline]}>
               <View>
                 <Avatar id={player.avatar} size="lg" />
