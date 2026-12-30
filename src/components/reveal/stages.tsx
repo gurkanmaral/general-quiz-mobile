@@ -568,8 +568,7 @@ export function StageScene({ name, intro }: { name: StageName; intro?: ReactNode
       <View style={styles.bleed}>
         <Stage name={name} label={scene.label} values={values as StageValues} />
       </View>
-      {intro}
-      <Say>{say}</Say>
+      {/* Right under the picture, so both are on screen together. */}
       {control.kind === 'slide' ? (
         <Slider light label={control.label} display={control.display(at)} value={at} min={control.min} max={control.max} step={control.step ?? 1} onChange={setAt} />
       ) : control.kind === 'tap' ? (
@@ -585,6 +584,8 @@ export function StageScene({ name, intro }: { name: StageName; intro?: ReactNode
       ) : (
         <Steps labels={control.labels} value={at} onChange={setAt} />
       )}
+      {intro}
+      <Say>{say}</Say>
     </View>
   );
 }
@@ -601,6 +602,6 @@ const styles = StyleSheet.create({
   root: { gap: 12 },
   // The drawing fills the panel's top edge to edge; 20 is the panel's own padding.
   bleed: { marginTop: -20, marginHorizontal: -20, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
-  // Room for three lines, so the control below stays under the thumb while the words change.
+  // Room for three lines, so the page below doesn't jump while the words change.
   say: { minHeight: 69, fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 23, color: colors.ink },
 });

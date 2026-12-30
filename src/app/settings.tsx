@@ -141,7 +141,7 @@ export default function SettingsScreen() {
             void confirm({ title: t('Sign out?'), message: t('Your Streak and Library stay saved on your account.'), action: t('Sign out') }).then((yes) => {
               if (!yes) return;
               void signOut();
-              router.navigate('/');
+              router.dismissTo('/');
             })
           }
         />

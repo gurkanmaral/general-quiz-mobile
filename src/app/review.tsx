@@ -70,7 +70,7 @@ export default function ReviewScreen() {
                 ? t('1 question is resting. It comes back on {0}.', dayOf(data.nextDueAt))
                 : t('{0} questions are resting. The next one comes back on {1}.', data.total, dayOf(data.nextDueAt))}
           </Body>
-          <Button tone="sky" label={t('Back to Quizzes')} onPress={() => router.navigate('/quizzes')} />
+          <Button tone="sky" label={t('Back to Quizzes')} onPress={() => router.dismissTo('/quizzes')} />
         </Block>
       )}
     </Screen>

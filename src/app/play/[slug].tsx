@@ -1,5 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
-import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
@@ -44,13 +44,13 @@ export default function SoloGameScreen() {
   const started = useRef<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const revealY = useRef(0);
-  const navigation = useNavigation();
 
   // Swiping back, the Android back button or the back arrow mid-game asks first.
   const midGame = phase.name === 'playing';
-  usePreventRemove(midGame, ({ data }) => {
+  usePreventRemove(midGame, ({ repeat }) => {
     void confirm({ title: t('Leave this game?'), message: t('Your answers so far are saved, but this game ends here.'), action: t('Leave game'), cancel: t('Keep playing') }).then((leave) => {
-      if (leave) navigation.dispatch(data.action);
+      // Dispatching the action again would be stopped like the first time; repeat lets it through.
+      if (leave) repeat();
     });
   });
 
@@ -100,7 +100,7 @@ export default function SoloGameScreen() {
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const back = <BackBar title={t('Solo game')} onBack={() => router.navigate('/quizzes')} />;
+  const back = <BackBar title={t('Solo game')} onBack={() => router.dismissTo('/quizzes')} />;
 
   if (status === 'loading') return <Screen header={back}>{null}</Screen>;
   if (!ready) {
@@ -111,7 +111,7 @@ export default function SoloGameScreen() {
           <Display style={styles.h1}>{t('Sign in to play')}</Display>
           <Body>{t('Quizzes keep your record, badges and titles on your account. The Daily stays free without one.')}</Body>
           <Button label={t('Sign in or create an account')} size="lg" onPress={() => requireSignIn(`/play/${slug}`)} />
-          <LinkButton label={t('Back to Quizzes')} onPress={() => router.navigate('/quizzes')} />
+          <LinkButton label={t('Back to Quizzes')} onPress={() => router.dismissTo('/quizzes')} />
         </Block>
       </Screen>
     );
@@ -131,7 +131,7 @@ export default function SoloGameScreen() {
         <Block radius={28} style={styles.card}>
           <ErrorText>{message}</ErrorText>
           {!(phase.name === 'startFailed' && phase.notFound) && <Button label={phase.name === 'replaced' ? t('Start a new game') : t('Try again')} onPress={playAgain} />}
-          <LinkButton label={t('Back to Quizzes')} onPress={() => router.navigate('/quizzes')} />
+          <LinkButton label={t('Back to Quizzes')} onPress={() => router.dismissTo('/quizzes')} />
         </Block>
       </Screen>
     );
@@ -148,7 +148,7 @@ export default function SoloGameScreen() {
         footer={
           <>
             <Button label={t('Play again')} size="lg" onPress={playAgain} />
-            <LinkButton label={t('Back to Quizzes')} onPress={() => router.navigate('/quizzes')} />
+            <LinkButton label={t('Back to Quizzes')} onPress={() => router.dismissTo('/quizzes')} />
           </>
         }
       >
@@ -195,7 +195,7 @@ export default function SoloGameScreen() {
         <View style={styles.gameTop}>
           <BackBar
             title={title}
-            onBack={() => router.navigate('/quizzes')}
+            onBack={() => router.dismissTo('/quizzes')}
             right={
               <Text style={styles.count} accessibilityLabel={t('Question {0} of {1}', index + 1, total)}>
                 {index + 1} / {total}

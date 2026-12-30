@@ -67,7 +67,7 @@ function DuelResult({ data }: { data: DuelResponse }) {
       {error && <ErrorText>{error}</ErrorText>}
       {duel.linkToken && <Button size="lg" icon="share" label={t('Send the challenge')} onPress={() => void send()} />}
       {duel.outcome && <Button size="lg" label={t('Rematch')} busy={busy} onPress={() => void again()} />}
-      <Button tone="sky" label={t('Back to Friends')} onPress={() => router.navigate('/friends')} />
+      <Button tone="sky" label={t('Back to Friends')} onPress={() => router.dismissTo('/friends')} />
     </Block>
   );
 }

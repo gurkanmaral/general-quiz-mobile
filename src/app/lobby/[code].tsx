@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { LOBBY_COMMANDS } from '@/contracts';
@@ -32,12 +32,11 @@ export default function LobbyScreen() {
     guestLobby = null;
     setGuest(false);
   }, [refused]);
-  const navigation = useNavigation();
   const joined = connection.status === 'joined';
   const phase = joined ? connection.state.phase : null;
 
   // Swiping back, the Android back button, the back arrow and Leave all ask first, then leave the Lobby.
-  usePreventRemove(joined, ({ data }) => {
+  usePreventRemove(joined, ({ repeat }) => {
     const playing = phase === 'question' || phase === 'reveal';
     void confirm({
       title: playing ? t('Leave the game?') : t('Leave the Lobby?'),
@@ -47,7 +46,8 @@ export default function LobbyScreen() {
     }).then((leave) => {
       if (!leave) return;
       void send(LOBBY_COMMANDS.leave);
-      navigation.dispatch(data.action);
+      // Dispatching the action again would be stopped like the first time; repeat lets it through.
+      repeat();
     });
   });
 
@@ -56,7 +56,7 @@ export default function LobbyScreen() {
     <BackBar
       color={live ? night.text : undefined}
       title={live ? t('Live game') : t('Lobby {0}', code)}
-      onBack={() => router.navigate('/lobby')}
+      onBack={() => router.dismissTo('/lobby')}
     />
   );
   const footer = connection.status === 'joined' && (
@@ -95,7 +95,7 @@ export default function LobbyScreen() {
       {connection.status === 'gone' && (
         <Block radius={28} style={{ padding: 18, gap: 14 }}>
           <ErrorText>{connection.message}</ErrorText>
-          <Button label={t('Back to Lobby')} tone="white" onPress={() => router.navigate('/lobby')} />
+          <Button label={t('Back to Lobby')} tone="white" onPress={() => router.dismissTo('/lobby')} />
         </Block>
       )}
       {connection.status === 'joined' && connection.state.phase === 'waiting' && <WaitingRoom state={connection.state} send={send} />}
