@@ -244,3 +244,6 @@ br=s.lin([(0,'#fff0b8'),(.5,'#e8b84a'),(1,'#a8701c')]); plate=lambda x,y,w:R(x-w
 s.add(plate(122,246,146)+txt(122,261.4,'{{ w0 }}',11.5,'#3a1c08','middle',800),plate(290,246,100)+txt(290,261.2,'{{ w1 }}',10.6,'#3a1c08','middle',800))
 s.add(g(E(2,17,60,6,'#000',opacity=.5,filter=s.blur(2))+R(-58,-20,116,38,br,7,stroke='#7a4a10',stroke_width=1.4)+R(-52,-14,104,26,'#2a0c14',4),'translate(179 346)')+txt(179,351.4,'{{ cnt }}',18,'#ffe8a8','middle',800),motes(r,12,20,80,340,300))
 A['bones']=s.out()
+# the scenes made later
+import scenes2,scenes3
+A.update(scenes2.A); A.update(scenes3.A)

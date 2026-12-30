@@ -406,6 +406,149 @@ const SCENES: Record<StageName, () => Scene> = {
       };
     },
   }),
+  flamingo: () => ({
+    label: t('A flamingo feeding in a salt lake, its feathers grey or pink'),
+    start: 4,
+    control: { kind: 'slide', label: t('Feed it shrimp'), min: 0, max: 10, display: (at) => (at === 0 ? t('Grey') : at < 5 ? t('Pale pink') : at < 9 ? t('Pink') : t('Bright pink')) },
+    values: (at) => ({
+      pk: at / 10,
+      sh: on(at > 0),
+      sp: on(at >= 9),
+      say: at === 0 ? t('Flamingos aren’t born pink. Young ones have grey feathers.') : at < 5 ? t('Shrimp and algae carry carotenoids. The colour moves into the feathers.') : at < 9 ? t('The more it eats, the pinker it gets. Carrots get their orange from the same family.') : t('Full colour! Without this food the new feathers would come out pale.'),
+    }),
+  }),
+  dracula: () => ({
+    label: t('Dracula on the terrace of his castle, by night and by day'),
+    start: 24,
+    control: { kind: 'slide', label: t('Move the clock'), min: 18, max: 36, display: (at) => `${String(at % 24).padStart(2, '0')}:00` },
+    values: (at) => {
+      const light = at === 18 ? 0.42 : at === 19 ? 0.18 : at < 29 ? 0 : at === 29 ? 0.12 : at === 30 ? 0.45 : at === 31 ? 0.8 : 1;
+      const night = (at - 24) / 6;
+      return {
+        day: light,
+        red: on(at < 30),
+        warm: at === 18 || at === 30 ? 0.9 : at === 19 || at === 31 ? 0.55 : 0,
+        bat: on(at > 19 && at < 29),
+        st: on(at > 19 && at < 29),
+        moon: `translate(${px(262 + night * 60)},${px(70 + night * night * 100)})`,
+        mo: on(at > 18 && at < 30),
+        sun: `translate(${px(326 - (at - 30) * 9)},${px(124 - (at - 30) * 13)})`,
+        su: on(at >= 30),
+        say: at < 20 ? t('The sun goes down. The Count’s powers wake up.') : at < 29 ? t('Night. In the novel he can turn into a bat, a wolf or mist.') : at < 32 ? t('Sunrise! In a film he would be ash by now. In the novel nothing happens to him.') : t('Broad daylight, still standing. Stoker’s Dracula walks by day too, only his powers rest.'),
+      };
+    },
+  }),
+  monalisa: () => ({
+    label: t('The wall of the Louvre where the Mona Lisa hung in 1911'),
+    start: 0,
+    control: { kind: 'steps', labels: [t('Sunday'), t('Monday'), t('Later'), t('Trunk')] },
+    values: (at) => ({
+      say: [
+        t('20 August 1911. Hardly anyone stops in front of her. She isn’t world-famous yet.'),
+        t('The museum is closed. Peruggia, in a white smock like the staff, lifts her off the hooks and leaves.'),
+        t('Now everybody comes, to stare at the empty wall.'),
+        t('For two years she lies in a trunk in his Paris room. He is caught when he tries to sell her in Florence.'),
+      ][at]!,
+      pa: at === 0 ? 'translate(179px,135px)' : at === 1 ? 'translate(243px,236px) rotate(5deg)' : 'translate(470px,240px) rotate(5deg)',
+      th: at === 0 ? 'translateX(-240px)' : at === 1 ? 'translateX(0px)' : 'translateX(300px)',
+      cr: at === 2 ? 'translateY(0px)' : 'translateY(210px)',
+      tr: on(at === 3),
+    }),
+  }),
+  theremin: () => {
+    const notes = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si', 'Do'];
+    return {
+      label: t('Two hands in the air around a theremin on a concert stage'),
+      start: 2,
+      control: { kind: 'slide', label: t('Bring your hand closer'), min: 0, max: 7, display: (at) => notes[at]! },
+      values: (at) => ({
+        hand: `translate(${px(at * 12.5)},0px)`,
+        nt: notes[at]!,
+        ...each(8, 'w', (n) => on(at === n)),
+        near: 0.25 + at * 0.1,
+        say: at < 3 ? t('The hand is far from the rod: a deep note. Nobody touches anything.') : at < 6 ? t('Closer to the rod, the note climbs. Your body is part of the electric circuit.') : t('Almost touching: the highest note. One twitch and it is out of tune.'),
+      }),
+    };
+  },
+  uyuni: () => ({
+    label: t('The salt flat of Uyuni, dry, under water and at night'),
+    start: 1,
+    control: { kind: 'steps', labels: [t('Dry'), t('After rain'), t('At night')] },
+    values: (at) => ({
+      dry: on(at === 0),
+      wet: on(at === 1),
+      nig: on(at === 2),
+      mir: on(at > 0),
+      dim: at === 2 ? 0.62 : at === 1 ? 0.18 : 0,
+      say: [t('A crust of salt at 3,656 metres. Over the whole flat the height varies by less than a metre.'), t('A thin sheet of water turns it into a mirror 129 km across.'), t('No wind, no ripples: the Milky Way is above you and under your feet.')][at]!,
+    }),
+  }),
+  jellyfish: () => {
+    const names = [t('Adult'), t('Hurt'), t('Hurt'), t('Ball of cells'), t('Ball of cells'), t('Polyp'), t('Polyp'), t('Polyp'), t('Young again')];
+    const body = [[190, 150, 0, 1], [192, 156, 7, 0.96], [198, 198, 18, 0.8], [192, 248, 0, 0.7], [188, 302, 0, 0.5], [188, 304, 0, 0.42], [188, 306, 0, 0.3], [188, 306, 0, 0.3], [188, 306, 0, 0.3]];
+    const grown = [0.05, 0.05, 0.05, 0.05, 0.05, 0.36, 0.7, 1, 1];
+    return {
+      label: t('A tiny jellyfish that shrinks into a ball and grows back into a polyp on the seabed'),
+      start: 0,
+      control: { kind: 'slide', label: t('Rewind its life'), min: 0, max: 8, display: (at) => names[at]! },
+      values: (at) => {
+        const [x, y, turn, size] = body[at]!;
+        return {
+          pos: `translate(${px(x!)},${px(y!)}) rotate(${turn}deg) scale(${size})`,
+          ad: on(at === 0),
+          hu: on(at === 1 || at === 2),
+          ba: on(at > 2 && at < 6),
+          pol: `translate(188px,321px) scale(${grown[at]})`,
+          po: on(at > 4),
+          yo: on(at === 8),
+          fi: at === 0 ? 'translate(450px,186px)' : at === 1 ? 'translate(286px,160px)' : 'translate(-90px,96px)',
+          fo: on(at === 1),
+          nm: names[at]!,
+          mm: t('4.5 mm'),
+          say: at === 0 ? t('A full-grown adult, only about 4.5 mm across. From here other animals can only grow older.') : at < 3 ? t('It is hurt, or starving. Its bell and tentacles shrink and it sinks to the bottom.') : at < 5 ? t('It does not die. It turns into a small ball of cells and settles on the seabed.') : at < 8 ? t('The ball sends out thin shoots and becomes a polyp again: the youngest stage of its life.') : t('Tiny new jellyfish bud off the polyp. Its life starts all over again.'),
+        };
+      },
+    };
+  },
+  lighthouse: () => ({
+    label: t('The Lighthouse of Alexandria by day and by night, after the earthquakes and the fort that stands there today'),
+    start: 1,
+    control: { kind: 'steps', labels: [t('Day'), t('Night'), t('Quake'), t('Today')] },
+    values: (at) => ({
+      d: on(at === 0),
+      n: on(at === 1),
+      r: on(at === 2),
+      f: on(at === 3),
+      gh: on(at > 1),
+      t1: t('Square'),
+      t2: t('Octagonal'),
+      t3: t('Round'),
+      hm: t('at least 100 m'),
+      yr: at < 2 ? t('3rd century BC') : at === 2 ? t('956 to 1303') : t('Today'),
+      say: [
+        t('Three tiers of pale stone, at least 100 metres in all. By day a mirror at the top is said to have flashed sunlight.'),
+        t('At night a fire burned at the top. Ships steered by its light to find the harbour.'),
+        t('Between 956 and 1303 three earthquakes wrecked it. Only a ruin was left.'),
+        t('In the 15th century a fort was built on the same spot, with the fallen stones of the lighthouse. It still stands.'),
+      ][at]!,
+    }),
+  }),
+  emu: () => ({
+    label: t('Emus in a wheat field in Australia in 1932 and soldiers with a machine gun'),
+    start: 0,
+    control: { kind: 'steps', labels: [t('The flock'), t('Fire!'), t('Truck'), t('Result')] },
+    values: (at) => ({
+      ...each(4, 's', (n) => on(at === n)),
+      fl: on(at === 0 || at === 3),
+      tag: [t('About 20,000 emus'), t('Emus: up to 50 km/h'), t('Shots from the truck: 0'), t('Emus 1, army 0')][at]!,
+      say: [
+        t('November 1932. About 20,000 emus are eating the wheat. The army sends two machine guns and 10,000 rounds.'),
+        t('The birds split into small groups and run at up to 50 km/h. In one ambush the gun jams.'),
+        t('They mount a gun on a truck. It cannot catch the birds, and the ride is too rough to fire a single shot.'),
+        t('In December the army goes home, 9,860 rounds later. The emus stay. The major compares them to tanks.'),
+      ][at]!,
+    }),
+  }),
 };
 
 export function StageScene({ name }: { name: StageName }) {

@@ -79,7 +79,7 @@ const CountSceneSchema = z.object({
 /** Illustrated scenes for a single question. The apps hold the drawing; content only names it. */
 const StageSceneSchema = z.object({
   type: z.literal('stage'),
-  name: z.enum(['abba', 'didgeridoo', 'balloon', 'rain', 'memed', 'wilhelm', 'capitals', 'mercury', 'crusoe', 'violin', 'moonshot', 'emoji', 'carroll', 'anthem', 'trench', 'leave', 'mehter', 'castle', 'troy', 'bones']),
+  name: z.enum(['abba', 'didgeridoo', 'balloon', 'rain', 'memed', 'wilhelm', 'capitals', 'mercury', 'crusoe', 'violin', 'moonshot', 'emoji', 'carroll', 'anthem', 'trench', 'leave', 'mehter', 'castle', 'troy', 'bones', 'flamingo', 'dracula', 'monalisa', 'theremin', 'uyuni', 'jellyfish', 'lighthouse', 'emu']),
 });
 
 /** Scenes made for a single question. */

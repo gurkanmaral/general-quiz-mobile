@@ -88,8 +88,45 @@ N={'kb':('from{transform:scale(1.004)}to{transform:scale(1.05)}','9s ease-in-out
 'crawl':('0%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(4px,-1px) rotate(3deg)}100%{transform:translate(0,0) rotate(-3deg)}','.45s linear infinite','50% 100%'),
 'swing3':('from{transform:rotate(-7deg)}to{transform:rotate(7deg)}','1.6s ease-in-out infinite alternate','50% 0%')}
 X.update(N)
+V5={'wa8':('from{transform:translateX(0)}to{transform:translateX(80px)}','1.8s linear infinite',''),'swimin':('0%{transform:translate(46px,14px);opacity:0}18%{opacity:1}80%{opacity:1}100%{transform:translate(-34px,-24px) scale(.55);opacity:0}','3.6s linear infinite','50% 50%'),
+'flapb':('from{transform:scale(1,1)}to{transform:scale(.8,.62)}','.2s ease-in-out infinite alternate','50% 50%'),
+'batfly':('0%{transform:translate(-20px,14px)}50%{transform:translate(38px,-16px)}100%{transform:translate(-20px,14px)}','7s ease-in-out infinite','50% 50%'),
+'fog':('from{transform:translateX(-36px)}to{transform:translateX(36px)}','9s ease-in-out infinite alternate','50% 50%'),
+'hover':('from{transform:rotate(-1.1deg)}to{transform:rotate(1.1deg)}','.5s ease-in-out infinite alternate','50% 100%'),
+'shoot':('0%,70%{transform:translate(90px,20px);opacity:0}73%{opacity:1}84%,100%{transform:translate(290px,96px);opacity:0}','6s linear infinite','')}
+X.update(V5)
+V3={'gf1':('0%,33%{opacity:1}33.4%,100%{opacity:0}','.66s linear infinite','50% 50%'),'gf2':('0%,33%{opacity:0}33.4%,66.6%{opacity:1}67%,100%{opacity:0}','.66s linear infinite','50% 50%'),'gf3':('0%,66.6%{opacity:0}67%,100%{opacity:1}','.66s linear infinite','50% 50%'),
+'mf1':('0%,33%{opacity:1}33.4%,100%{opacity:0}','1.5s linear infinite','50% 50%'),'mf2':('0%,33%{opacity:0}33.4%,66.6%{opacity:1}67%,100%{opacity:0}','1.5s linear infinite','50% 50%'),'mf3':('0%,66.6%{opacity:0}67%,100%{opacity:1}','1.5s linear infinite','50% 50%'),
+'jpulse':('from{transform:scale(1.05,.95)}to{transform:scale(.93,1.06)}','1.15s ease-in-out infinite alternate','50% 18%'),
+'jrise':('0%{transform:translate(0,6px) scale(.35);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(18px,-190px) scale(1);opacity:0}','7s linear infinite','50% 50%'),
+'jrise2':('0%{transform:translate(0,6px) scale(.35);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(-26px,-170px) scale(1);opacity:0}','8s linear infinite','50% 50%'),
+'bubl':('0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:.9}85%{opacity:.7}100%{transform:translate(7px,-150px) scale(1.15);opacity:0}','6s ease-in infinite','50% 50%'),
+'ooze':('from{transform:scale(1.07,.93)}to{transform:scale(.95,1.05)}','1.7s ease-in-out infinite alternate','50% 100%'),
+'sail':('from{transform:translate(-92px,0)}to{transform:translate(214px,0)}','30s linear infinite',''),
+'sail2':('from{transform:translate(-80px,0)}to{transform:translate(380px,0)}','38s linear infinite',''),
+'gull':('0%{transform:translate(380px,20px)}50%{transform:translate(150px,-14px)}100%{transform:translate(-60px,26px)}','13s linear infinite',''),
+'gull2':('0%{transform:translate(-50px,30px)}50%{transform:translate(120px,0)}100%{transform:translate(400px,-30px)}','17s linear infinite',''),
+'quake':('0%,62%{transform:translate(0,0)}66%{transform:translate(-2.5px,1.5px)}70%{transform:translate(2.5px,-1px)}74%{transform:translate(-2px,-1.5px)}78%{transform:translate(2px,1px)}82%{transform:translate(-1px,1px)}88%,100%{transform:translate(0,0)}','3.4s linear infinite','50% 50%'),
+'tumb':('0%,58%{transform:translate(0,0) rotate(0deg);opacity:0}62%{opacity:1}92%{opacity:1}100%{transform:translate(-16px,86px) rotate(-150deg);opacity:0}','3.4s ease-in infinite','50% 50%'),
+'tumb2':('0%,58%{transform:translate(0,0) rotate(0deg);opacity:0}62%{opacity:1}92%{opacity:1}100%{transform:translate(22px,74px) rotate(170deg);opacity:0}','3.4s ease-in infinite','50% 50%'),
+'dust':('0%,56%{transform:scale(.3);opacity:0}70%{opacity:.85}100%{transform:translate(-10px,-22px) scale(1.5);opacity:0}','3.4s ease-out infinite','50% 100%'),
+'fr1':('0%,33%{opacity:1}33.4%,100%{opacity:0}','.3s linear infinite','50% 50%'),
+'fr2':('0%,33%{opacity:0}33.4%,66.6%{opacity:1}67%,100%{opacity:0}','.3s linear infinite','50% 50%'),
+'fr3':('0%,66.6%{opacity:0}67%,100%{opacity:1}','.3s linear infinite','50% 50%'),
+'lope':('from{transform:translateY(1.5px) rotate(1.5deg)}to{transform:translateY(-2.5px) rotate(-2deg)}','.15s ease-in-out infinite alternate','50% 100%'),
+'fleeR':('0%{transform:translate(-30px,0);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translate(250px,-6px);opacity:0}','2.6s linear infinite',''),
+'fleeL':('0%{transform:translate(30px,0);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translate(-250px,-6px);opacity:0}','2.9s linear infinite',''),
+'muzz':('0%,45%{transform:scale(.3);opacity:0}55%{transform:scale(1.15);opacity:1}75%,100%{transform:scale(.6);opacity:0}','.16s linear infinite','0% 50%'),
+'shell':('0%{transform:translate(0,0) rotate(0deg);opacity:1}100%{transform:translate(-26px,30px) rotate(-300deg);opacity:0}','.5s ease-in infinite','50% 50%'),
+'spurt':('0%,20%{transform:scale(.2,0);opacity:0}35%{transform:scale(1,1);opacity:.9}100%{transform:scale(1.6,1.5);opacity:0}','.9s ease-out infinite','50% 100%'),
+'streak':('0%{transform:translateX(40px);opacity:0}20%{opacity:.9}100%{transform:translateX(-150px);opacity:0}','.7s linear infinite','50% 50%'),
+'jolt':('0%{transform:translateY(0) rotate(-1.2deg)}25%{transform:translateY(-4px) rotate(1.4deg)}50%{transform:translateY(1px) rotate(-.6deg)}75%{transform:translateY(-2.5px) rotate(1.8deg)}100%{transform:translateY(0) rotate(-1.2deg)}','.46s linear infinite','50% 100%'),
+'gain':('from{transform:translateX(-10px)}to{transform:translateX(22px)}','2.3s ease-in-out infinite alternate','50% 50%'),
+'peck':('0%,45%{transform:rotate(0deg)}60%{transform:rotate(5deg)}72%{transform:rotate(1deg)}84%{transform:rotate(5deg)}100%{transform:rotate(0deg)}','2.2s ease-in-out infinite','60% 100%'),
+'wsway':('from{transform:rotate(-1.2deg)}to{transform:rotate(1.4deg)}','2.4s ease-in-out infinite alternate','50% 100%')}
+X.update(V3)
 for n,(k,a,o) in X.items():
     CSS+=('' if CSS.endswith('\n') else '\n')+'@keyframes %s{%s}'%(n,k); ANI[n]=n+' '+a
     if o: ORIG[n]=o
-NOBOX={'beam','cruise','school','spin3','wa1','wa2','bow2','sway2','soar2','plunge2'}
+NOBOX={'sail','sail2','gull','gull2','fleeR','fleeL','wa8','shoot','beam','cruise','school','spin3','wa1','wa2','bow2','sway2','soar2','plunge2'}
 CSS2=CSS+'\n'+'\n'.join('.'+n+'{animation:'+a+(';transform-box:fill-box;transform-origin:'+ORIG.get(n,'50% 50%') if n not in NOBOX else '')+'}' for n,a in ANI.items())

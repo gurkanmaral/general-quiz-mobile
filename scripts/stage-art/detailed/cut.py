@@ -3,7 +3,7 @@ import sys,json; from pathlib import Path; from PIL import Image; import numpy a
 A=Path(__file__).parent/'originals/art'; from orders import P
 O=Path(__file__).parent/'img'; O.mkdir(exist_ok=True); J=O.parent/'sizes.json'; Z=json.loads(J.read_text()) if J.exists() else {}
 FULL=('bg','edit:bg','edit:p0','grey')
-CROP={'wilhelm-p0':0,'wilhelm-p1':0,'wilhelm-p2':0,'anthem-p0':0,'mehter-bg':.3,'bones-bg':.3,'troy-bg':None,'memed-bg':.5} # which part of a picture that is too tall is kept, 0 top to 1 bottom
+CROP={'jellyfish-bg':.8,'lighthouse-bg':.1,'emu-bg':.9,'monalisa-bg':.3,'dracula-bg':.6,'flamingo-bg':.45,'theremin-bg':.6,'monalisa-trunk':.35,'wilhelm-p0':0,'wilhelm-p1':0,'wilhelm-p2':0,'anthem-p0':0,'mehter-bg':.3,'bones-bg':.3,'troy-bg':None,'memed-bg':.5} # which part of a picture that is too tall is kept, 0 top to 1 bottom
 def save(im,n,m): im.thumbnail((m,m*2) if im.height>im.width*1.6 else (m,m),Image.LANCZOS); im.save(O/f'{n}.webp',quality=88,method=5); Z[n]=im.size
 for s in sys.argv[1:]:
     for f,k,_ in P[s]:

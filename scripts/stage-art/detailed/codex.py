@@ -4,11 +4,12 @@ from pathlib import Path
 from orders import P
 S=Path(__file__).parent/'originals'; C='/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'
 STYLE="Style of ALL pictures: the attached image shows the painting style only, not the content. Richly detailed painted storybook illustration, visible brush texture, dramatic warm light and deep shadow, crisp forms. Never any text, letters, digits, logos, watermark or frame unless asked, and never a recognisable real person."
+CUTS={x[0] for v in P.values() for x in v if x[1]=='cut'}
 def line(f,k,d):
     n=k.split(':')[-1]; grey=' Everything in black, white and grey like an old film.' if k.startswith('grey') else ''
     if k in('bg','grey'): h='full picture, opaque, nearly square portrait 24:25 (1229x1280, not 4:5)'
     elif k=='tall': h='full picture, opaque, very tall portrait 9:16'
-    elif k.startswith('edit'): h=f'EDIT of {n}.png: load it and change only what is described, keep the same canvas size, framing and'+(' transparent background' if n in('calm','solid','liquid') else ' positions')
+    elif k.startswith('edit'): h=f'EDIT of {n}.png: load it and change only what is described, keep the same canvas size, framing and'+(' positions, and keep the fully TRANSPARENT background, no ground, no cast shadow' if n in CUTS else ' positions')
     elif 'sheet' in k: h=f'sprite sheet with exactly {n} separate objects next to each other in one row from left to right, wide gaps of empty space between them, nothing touching or overlapping, on a fully TRANSPARENT background, no ground, no cast shadow'
     else: h='single cut-out object, complete and not cropped, filling most of the canvas, on a fully TRANSPARENT background, no ground, no cast shadow'
     return f'- {f}.png: {h}.{grey} Content: {d}'
